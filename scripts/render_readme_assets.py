@@ -382,15 +382,17 @@ class Console:
             "scenario cards",
         )
         wait_for(
-            lambda: (
-                cdp.js("document.getElementById('mode-pill').textContent")
-                == "Offline Deterministic"
-            ),
+            lambda: cdp.js("document.getElementById('mode-pill').textContent") == "Offline Demo",
             30,
             "offline mode pill",
         )
         if cdp.js("document.documentElement.getAttribute('data-theme')") != "light":
             raise RuntimeError("console did not start in the light theme")
+        # the console auto-runs scenario 1 on first visit
+        wait_for(lambda: cdp.js(RESULTS_READY), 60, "auto-loaded first scenario")
+        self.scenario = cdp.js(
+            "document.querySelector('.scenario-card[aria-pressed=\"true\"]').dataset.id"
+        )
 
     def run(self, scenario_id: str) -> None:
         if self.scenario == scenario_id:
@@ -416,6 +418,30 @@ class Console:
             f"tab {name}",
         )
 
+    def mutate(self, mutation_id: str) -> None:
+        """Click the "try changing it" chip of ``mutation_id`` (apply or undo) and wait."""
+        stamp = self.cdp.js("String(Math.random())")
+        self.cdp.js(f"document.getElementById('results').dataset.stamp = {json.dumps(stamp)}")
+        found = self.cdp.js(
+            "(() => { const c = document.querySelector("
+            f"'#lab-chips .chip[data-mutation=' + {json.dumps(json.dumps(mutation_id))} + ']');"
+            " if (c) c.click(); return Boolean(c); })()"
+        )
+        if not found:
+            raise RuntimeError(f"what-if chip {mutation_id!r} not found")
+        wait_for(
+            lambda: self.cdp.js("document.getElementById('run-btn').disabled"),
+            10,
+            "mutation run to start",
+            interval=0.02,
+        )
+        wait_for(lambda: self.cdp.js(RESULTS_READY), 60, f"results for {mutation_id}")
+        time.sleep(0.4)
+
+    def click(self, selector: str) -> None:
+        self.cdp.js(f"document.querySelector({json.dumps(selector)}).click()")
+        time.sleep(0.2)
+
     def anchor_top(self, element_id: str, gap: int = 14) -> int:
         """Document y that puts ``element_id`` just under the sticky top bar."""
         value = self.cdp.js(
@@ -440,45 +466,51 @@ class Console:
         return img
 
 
-def ease(t: float) -> float:
-    return t * t * (3 - 2 * t)
-
-
 def capture_walkthrough() -> list[tuple[Any, int]]:
     """Return ``(frame, duration_ms)`` pairs; the first frame doubles as the thumbnail."""
     frames: list[tuple[Any, int]] = []
     with api_server() as base, headless_browser() as cdp:
         ui = Console(cdp, base)
 
-        # 1. cold-chain / customs violation: side-by-side verdict ...
-        ui.run("de-cold-chain-hitl")
+        # 1. first impression: scenario 1 auto-loaded; hero, picker, request and the
+        #    unified Standard AI vs. Safety Layer comparison all sit above the fold
+        ui.scroll(0)
+        frames.append((ui.shot(), 2800))
+
+        # 2. "try fixing it": attach the missing evidence and watch the verdict flip
+        ui.mutate("attach-evidence")
+        ui.scroll(0)
+        frames.append((ui.shot(), 2800))
+        ui.mutate("attach-evidence")  # undo
+        cdp.js("document.getElementById('toasts').replaceChildren()")
+
+        # 3. under the hood: plain-English obligations above the formal Horn proof tree
         ui.tab("logic")
-        y_verdict = ui.anchor_top("results", gap=-6)
-        y_proof = ui.anchor_top("kpis")
-        ui.scroll(y_verdict)
-        frames.append((ui.shot(), 2200))
-        # ... then a short eased scroll down to the KPIs and the Horn proof trees
-        for k in (0.2, 0.5, 0.8):
-            ui.scroll(round(y_verdict + (y_proof - y_verdict) * ease(k)))
-            frames.append((ui.shot(), 70))
-        ui.scroll(y_proof)
-        frames.append((ui.shot(), 2100))
+        ui.cdp.js(
+            "(() => { const f = document.querySelector('#panel-logic details.fold--primary');"
+            " f.open = true; document.querySelector('#panel-logic .node')"
+            ".dispatchEvent(new PointerEvent('pointerenter')); })()"
+        )
+        ui.scroll(ui.anchor_top("inspector"))
+        frames.append((ui.shot(), 2400))
 
-        # 2. transitive SLA contradiction: Allen timeline with the conflict pinpointed
+        # 4. impossible schedule: the verdict, then the auto-opened Allen timeline
         ui.run("de-temporal-sla-conflict")
-        ui.tab("temporal")
-        ui.scroll(ui.anchor_top("kpis"))
+        ui.scroll(0)
+        frames.append((ui.shot(), 1800))
+        ui.scroll(ui.anchor_top("inspector"))
         frames.append((ui.shot(), 2200))
 
-        # 3. parallel reroute: POP stages and causal links
+        # 5. parallel reroute: POP DAG after the parallel-execution simulation
         ui.run("de-parallel-reroute")
         ui.tab("plan")
-        ui.scroll(ui.anchor_top("kpis"))
-        frames.append((ui.shot(), 2200))
+        ui.click(".sim .btn")
+        ui.scroll(ui.anchor_top("inspector"))
+        frames.append((ui.shot(), 2400))
 
-        # 4. behavior-tree trace and audit JSON, then loop back to frame 0
+        # 6. behavior-tree waterfall and developer export, then loop back to frame 0
         ui.tab("trace")
-        ui.scroll(ui.anchor_top("kpis"))
+        ui.scroll(ui.anchor_top("inspector"))
         frames.append((ui.shot(), 2000))
     return frames
 

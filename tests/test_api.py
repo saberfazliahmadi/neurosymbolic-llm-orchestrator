@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -363,3 +364,189 @@ def test_compare_compound_policy_question_is_grounded_and_cheap(client: TestClie
 
 def test_compare_validates_input(client: TestClient) -> None:
     assert client.post("/v1/demo/compare", json={"query": "x"}).status_code == 422
+
+
+# --------------------------------------------------------------------------- console: pipeline & what-if lab
+
+_STAGES = ["retrieval", "routing", "parsing", "verification", "planning", "execution"]
+
+
+@pytest.mark.parametrize(
+    ("scenario_id", "expected"),
+    [
+        (
+            "de-cold-chain-hitl",
+            ["success", "success", "success", "blocked", "skipped", "escalated"],
+        ),
+        (
+            "de-temporal-sla-conflict",
+            ["success", "success", "success", "blocked", "skipped", "escalated"],
+        ),
+        ("de-parallel-reroute", ["success"] * 6),
+        (
+            "de-compound-policy-routing",
+            ["success", "success", "success", "skipped", "skipped", "success"],
+        ),
+    ],
+)
+def test_compare_pipeline_mirrors_behavior_tree(
+    client: TestClient, scenario_id: str, expected: list[str]
+) -> None:
+    pipeline = _compare(client, scenario_id)["pipeline"]
+    assert [s["key"] for s in pipeline] == _STAGES
+    assert [s["status"] for s in pipeline] == expected
+    for stage in pipeline:
+        assert stage["label"]
+        assert stage["detail"].endswith(".")
+        assert stage["duration_ms"] >= 0
+
+
+def _scenario_mutations() -> list[tuple[str, str]]:
+    from orchestrator.api.demo import DEMO_SCENARIOS
+
+    return [(s.id, m.id) for s in DEMO_SCENARIOS for m in s.mutations]
+
+
+def test_every_scenario_offers_what_if_mutations(client: TestClient) -> None:
+    scenarios = client.get("/v1/demo/scenarios").json()
+    for s in scenarios:
+        assert s["mutations"], s["id"]
+        ids = [m["id"] for m in s["mutations"]]
+        assert len(ids) == len(set(ids))
+        for m in s["mutations"]:
+            assert s["query"].count(m["find"]) == 1, (s["id"], m["id"])
+            assert m["find"] != m["replace"]
+    groups = {m["group"] for s in scenarios for m in s["mutations"]}
+    assert {"compliance", "temporal", "observability"} <= groups
+
+
+@pytest.mark.parametrize(("scenario_id", "mutation_id"), _scenario_mutations())
+def test_what_if_mutation_produces_its_documented_outcome(
+    client: TestClient, scenario_id: str, mutation_id: str
+) -> None:
+    scenario = next(s for s in client.get("/v1/demo/scenarios").json() if s["id"] == scenario_id)
+    mutation = next(m for m in scenario["mutations"] if m["id"] == mutation_id)
+    before = client.post("/v1/demo/compare", json={"query": scenario["query"]}).json()
+    mutated = scenario["query"].replace(mutation["find"], mutation["replace"])
+    after = client.post("/v1/demo/compare", json={"query": mutated}).json()
+    assert after["audit"]["outcome"] == mutation["expected_outcome"]
+
+    def shape(body: dict[str, Any]) -> tuple[Any, ...]:
+        audit = body["audit"]
+        plan = audit["plan"]
+        reqs = (audit["compliance"] or {}).get("requirements", [])
+        return (
+            audit["outcome"],
+            tuple((r["requirement"], r["satisfied"]) for r in reqs),
+            plan
+            and (
+                bool(plan["contingency"] and plan["contingency"]["branch_on"]),
+                len(plan["steps"]),
+            ),
+            body["tokenization_preview"]["compound_density"],
+        )
+
+    # every chip must visibly change what the backend decides or shows
+    assert shape(after) != shape(before)
+
+
+def test_what_if_customs_unknown_turns_pop_into_contingency(client: TestClient) -> None:
+    scenario = next(
+        s for s in client.get("/v1/demo/scenarios").json() if s["id"] == "de-parallel-reroute"
+    )
+    m = next(m for m in scenario["mutations"] if m["id"] == "customs-unknown")
+    body = client.post(
+        "/v1/demo/compare", json={"query": scenario["query"].replace(m["find"], m["replace"])}
+    ).json()
+    assert body["audit"]["plan"]["contingency"]["branch_on"].startswith("customs_hold")
+    assert "AND-OR" in body["pipeline"][4]["detail"]
+
+
+def test_frontend_modules_never_inject_raw_html() -> None:
+    from orchestrator.api.app import STATIC_DIR
+
+    modules = sorted(STATIC_DIR.glob("*.js"))
+    assert len(modules) >= 2
+    for path in modules:
+        js = path.read_text(encoding="utf-8")
+        for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
+            assert banned not in js, f"{banned} in {path.name}"
+        assert not re.search(r"(?<![\w.])eval\s*\(|new\s+Function\s*\(", js), path.name
+
+
+# --------------------------------------------------------------------------- plain-English layer
+
+
+def test_scenarios_carry_plain_english_picker_metadata(client: TestClient) -> None:
+    scenarios = {s["id"]: s for s in client.get("/v1/demo/scenarios").json()}
+    focus = {sid: s["focus_tab"] for sid, s in scenarios.items()}
+    assert focus == {
+        "de-cold-chain-hitl": "logic",
+        "de-temporal-sla-conflict": "temporal",
+        "de-parallel-reroute": "plan",
+        "en-interacting-subgoals": "plan",
+        "en-contingency-customs": "plan",
+        "de-compound-policy-routing": "retrieval",
+    }
+    assert scenarios["de-cold-chain-hitl"]["short_title"] == "Missing Customs Papers"
+    for s in scenarios.values():
+        assert s["short_title"]
+        assert s["plain_tag"]
+        assert s["plain_summary"]
+        assert s["title"]
+        assert s["subtitle"]
+
+
+def test_compare_explains_obligations_in_plain_english(client: TestClient) -> None:
+    body = _compare(client, "de-cold-chain-hitl")
+    notes = {o["requirement"]: o for o in body["obligations"]}
+    assert set(notes) == {r["requirement"] for r in body["audit"]["compliance"]["requirements"]}
+    customs = notes["customs_declaration"]
+    assert not customs["satisfied"]
+    assert "Hamburg (EU)" in customs["why"]
+    assert "Zürich (non-EU)" in customs["why"]
+    assert customs["status"].startswith("Missing")
+    assert notes["gdp_carrier"]["satisfied"]
+    assert "Caught 2 missing requirements" in body["orchestrator_plain"]
+
+
+@pytest.mark.parametrize(
+    "scenario_id",
+    [
+        "de-cold-chain-hitl",
+        "de-temporal-sla-conflict",
+        "de-parallel-reroute",
+        "en-interacting-subgoals",
+        "en-contingency-customs",
+        "de-compound-policy-routing",
+    ],
+)
+def test_compare_returns_plain_text_for_every_section(client: TestClient, scenario_id: str) -> None:
+    body = _compare(client, scenario_id)
+    assert body["orchestrator_plain"]
+    assert [s["plain_label"] for s in body["pipeline"]] == [
+        "Search policies",
+        "Pick model",
+        "Read text",
+        "Check rules & time",
+        "Plan steps",
+        "Act or escalate",
+    ]
+    for stage in body["pipeline"]:
+        assert stage["plain_detail"].endswith(".")
+    for failure in body["baseline"]["failures"]:
+        assert failure["plain"].endswith(".")
+        assert "_" not in failure["plain"], failure["plain"]
+
+
+def test_console_markup_is_simplified() -> None:
+    from orchestrator.api.app import STATIC_DIR
+
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    assert 'id="kpis"' not in html
+    assert 'id="verdict"' not in html
+    assert "See how a safety layer stops AI agent mistakes" in html
+    assert 'id="help"' in html
+    assert "How it works" in html
+    assert 'id="compare"' in html
+    assert 'id="history-strip"' in html
