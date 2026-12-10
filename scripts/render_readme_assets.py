@@ -370,7 +370,9 @@ class Console:
             ],
         )
         navigate(cdp, base + "/")
-        cdp.js("localStorage.setItem('nso-theme', 'light')")
+        cdp.js(
+            "localStorage.setItem('nso-theme', 'light'); localStorage.setItem('nso-mode', 'simple')"
+        )
         navigate(cdp, base + "/")
         cdp.js(
             "(() => { const st = document.createElement('style');"
@@ -419,16 +421,16 @@ class Console:
         )
 
     def mutate(self, mutation_id: str) -> None:
-        """Click the "try changing it" chip of ``mutation_id`` (apply or undo) and wait."""
+        """Flip the case-card toggle switch of ``mutation_id`` (apply or undo) and wait."""
         stamp = self.cdp.js("String(Math.random())")
         self.cdp.js(f"document.getElementById('results').dataset.stamp = {json.dumps(stamp)}")
         found = self.cdp.js(
             "(() => { const c = document.querySelector("
-            f"'#lab-chips .chip[data-mutation=' + {json.dumps(json.dumps(mutation_id))} + ']');"
+            f"'#lab-chips .switch[data-mutation=' + {json.dumps(json.dumps(mutation_id))} + ']');"
             " if (c) c.click(); return Boolean(c); })()"
         )
         if not found:
-            raise RuntimeError(f"what-if chip {mutation_id!r} not found")
+            raise RuntimeError(f"toggle switch {mutation_id!r} not found")
         wait_for(
             lambda: self.cdp.js("document.getElementById('run-btn').disabled"),
             10,
@@ -437,6 +439,13 @@ class Console:
         )
         wait_for(lambda: self.cdp.js(RESULTS_READY), 60, f"results for {mutation_id}")
         time.sleep(0.4)
+
+    def mode(self, name: str) -> None:
+        self.cdp.js(f"document.getElementById('mode-{name}').click()")
+        wait_for(
+            lambda: self.cdp.js("document.documentElement.dataset.mode") == name, 10, f"{name} view"
+        )
+        time.sleep(0.2)
 
     def click(self, selector: str) -> None:
         self.cdp.js(f"document.querySelector({json.dumps(selector)}).click()")
@@ -472,20 +481,26 @@ def capture_walkthrough() -> list[tuple[Any, int]]:
     with api_server() as base, headless_browser() as cdp:
         ui = Console(cdp, base)
 
-        # 1. first impression: scenario 1 auto-loaded; hero, picker, request and the
-        #    unified Standard AI vs. Safety Layer comparison all sit above the fold
+        # 1. Simple View: scenario 1 auto-loaded; hero, scenario pills, the case card
+        #    with its toggle switches and the side-by-side verdicts on one calm screen
         ui.scroll(0)
-        frames.append((ui.shot(), 2800))
+        frames.append((ui.shot(), 3000))
 
-        # 2. "try fixing it": attach the missing evidence and watch the verdict flip
+        # 2. flip the "Customs form & temp log" switch ON: the verdict flips live
         ui.mutate("attach-evidence")
+        cdp.js("document.getElementById('toasts').replaceChildren()")
         ui.scroll(0)
-        frames.append((ui.shot(), 2800))
-        ui.mutate("attach-evidence")  # undo
+        frames.append((ui.shot(), 3000))
+        ui.mutate("attach-evidence")  # switch back OFF
         cdp.js("document.getElementById('toasts').replaceChildren()")
 
-        # 3. under the hood: plain-English obligations above the formal Horn proof tree
+        # 3. Engineer View: the six-step trace and plain obligations above the proofs
+        ui.mode("engineer")
         ui.tab("logic")
+        ui.scroll(ui.anchor_top("pipeline"))
+        frames.append((ui.shot(), 2200))
+
+        # 4. the formal Horn proof tree with the substitution inspector
         ui.cdp.js(
             "(() => { const f = document.querySelector('#panel-logic details.fold--primary');"
             " f.open = true; document.querySelector('#panel-logic .node')"
@@ -494,21 +509,19 @@ def capture_walkthrough() -> list[tuple[Any, int]]:
         ui.scroll(ui.anchor_top("inspector"))
         frames.append((ui.shot(), 2400))
 
-        # 4. impossible schedule: the verdict, then the auto-opened Allen timeline
+        # 5. time conflict: the auto-opened Allen timeline pinpoints the overlap
         ui.run("de-temporal-sla-conflict")
-        ui.scroll(0)
-        frames.append((ui.shot(), 1800))
         ui.scroll(ui.anchor_top("inspector"))
         frames.append((ui.shot(), 2200))
 
-        # 5. parallel reroute: POP DAG after the parallel-execution simulation
+        # 6. parallel reroute: POP DAG after the parallel-execution simulation
         ui.run("de-parallel-reroute")
         ui.tab("plan")
         ui.click(".sim .btn")
         ui.scroll(ui.anchor_top("inspector"))
         frames.append((ui.shot(), 2400))
 
-        # 6. behavior-tree waterfall and developer export, then loop back to frame 0
+        # 7. behavior-tree waterfall and developer export, then loop back to frame 0
         ui.tab("trace")
         ui.scroll(ui.anchor_top("inspector"))
         frames.append((ui.shot(), 2000))

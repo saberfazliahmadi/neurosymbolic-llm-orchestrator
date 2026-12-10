@@ -60,6 +60,14 @@ class DemoMutation(BaseModel):
     find: str = Field(min_length=1)
     replace: str = Field(min_length=1)
     expected_outcome: Outcome
+    switch_label: str = Field(
+        default="", description="Short label for the console's toggle switch."
+    )
+    default_on: bool = Field(
+        default=False,
+        description="Switch position in the scenario's original request. A switch that starts "
+        "ON is turned OFF by applying the mutation, one that starts OFF is turned ON by it.",
+    )
 
 
 InspectorTab = Literal["logic", "temporal", "plan", "retrieval", "trace"]
@@ -77,6 +85,7 @@ class DemoScenario(BaseModel):
     skills_highlighted: list[str]
     mutations: list[DemoMutation] = Field(default_factory=list)
     short_title: str = Field(default="", description="Plain-English title for the scenario picker.")
+    icon: str = Field(default="", description="One emoji for the scenario picker.")
     plain_tag: str = Field(default="", description="One- or two-word plain-English theme.")
     plain_summary: str = Field(default="", description="One jargon-free sentence about the case.")
     focus_tab: InspectorTab = Field(
@@ -160,6 +169,17 @@ class PipelineStage(BaseModel):
     plain_detail: str = Field(default="", description="The narration without jargon.")
 
 
+HighlightKind = Literal["route", "goods", "carrier", "doc", "status", "time", "data", "question"]
+
+
+class CaseHighlight(BaseModel):
+    """One glanceable fact of the case, derived from the live extraction."""
+
+    kind: HighlightKind
+    text: str
+    ok: bool | None = Field(default=None, description="True/False colours a status chip.")
+
+
 class ObligationNote(BaseModel):
     """A derived obligation explained in plain English for the console."""
 
@@ -187,6 +207,10 @@ class CompareResponse(BaseModel):
         default="",
         description="What the orchestrator caught or did, in one or two plain sentences.",
     )
+    case_highlights: list[CaseHighlight] = Field(
+        default_factory=list,
+        description="Glanceable facts of the request, recomputed from every extraction.",
+    )
 
 
 # --------------------------------------------------------------------------- scenarios
@@ -194,7 +218,8 @@ class CompareResponse(BaseModel):
 DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
     DemoScenario(
         id="de-cold-chain-hitl",
-        short_title="Missing Customs Papers",
+        short_title="Missing Customs",
+        icon="🛂",
         plain_tag="Compliance",
         plain_summary="Vaccines from Hamburg to Zürich, but the customs declaration and temperature log are missing.",
         focus_tab="logic",
@@ -212,6 +237,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="attach-evidence",
+                switch_label="Customs form & temp log",
+                default_on=False,
                 label="Attach temperature log + customs declaration",
                 group="compliance",
                 description="Turn the modal obligation into supplied evidence: both missing "
@@ -224,6 +251,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             ),
             DemoMutation(
                 id="non-gdp-carrier",
+                switch_label="GDP-certified carrier",
+                default_on=True,
                 label="Switch to a non-GDP carrier",
                 group="compliance",
                 description="Negate the carrier certification: the gdp_carrier obligation fails too.",
@@ -235,7 +264,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
     ),
     DemoScenario(
         id="de-temporal-sla-conflict",
-        short_title="Impossible Schedule",
+        short_title="Time Conflict",
+        icon="⏰",
         plain_tag="Time Conflict",
         plain_summary="The customs inspection, unloading and dock-slot times cannot all fit together.",
         focus_tab="temporal",
@@ -252,6 +282,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="shift-inspection",
+                switch_label="Inspection at 07:00 (before dock slot)",
+                default_on=False,
                 label="Move customs inspection to 07:00–08:30",
                 group="temporal",
                 description="Finish the inspection before the dock slot opens: the Allen "
@@ -264,7 +296,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
     ),
     DemoScenario(
         id="de-parallel-reroute",
-        short_title="Fast Parallel Reroute",
+        short_title="Parallel Reroute",
+        icon="⚡",
         plain_tag="Smart Plan",
         plain_summary="A valid cold-chain reroute where independent steps can run at the same time.",
         focus_tab="plan",
@@ -282,6 +315,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="non-gdp-carrier",
+                switch_label="GDP-certified carrier",
+                default_on=True,
                 label="Switch to a non-GDP carrier",
                 group="compliance",
                 description="Negate the certification: gdp_carrier cannot be remediated by a tool.",
@@ -291,6 +326,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             ),
             DemoMutation(
                 id="modal-certification",
+                switch_label="Certification confirmed",
+                default_on=True,
                 label='Turn the fact into a modal ("muss … sein")',
                 group="compliance",
                 description="A requirement is not evidence: the parser no longer asserts the "
@@ -301,6 +338,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             ),
             DemoMutation(
                 id="missing-customs",
+                switch_label="Customs declaration on file",
+                default_on=True,
                 label="Remove the customs declaration",
                 group="compliance",
                 description="The missing declaration is remediable: the planner adds "
@@ -311,6 +350,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             ),
             DemoMutation(
                 id="customs-unknown",
+                switch_label="Customs status unknown",
+                default_on=False,
                 label="Make the customs status unknown",
                 group="observability",
                 description="Partial observability: the linear POP plan becomes an AND-OR "
@@ -324,6 +365,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
     DemoScenario(
         id="en-interacting-subgoals",
         short_title="Wrong Tool Order",
+        icon="🔀",
         plain_tag="Safety Order",
         plain_summary="Customs release, invoice fix and credit note only work in one safe order.",
         focus_tab="plan",
@@ -340,6 +382,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="us-hosting",
+                switch_label="Consignee data hosted in the US",
+                default_on=False,
                 label="Host consignee data in Virginia (US)",
                 group="privacy",
                 description="Personal data outside the EU triggers the eu_data_residency obligation.",
@@ -349,6 +393,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             ),
             DemoMutation(
                 id="add-vaccines",
+                switch_label="Vaccines on board",
+                default_on=False,
                 label="Load vaccines on this shipment",
                 group="compliance",
                 description="Pharma cargo derives GDP-carrier and temperature-log obligations "
@@ -361,7 +407,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
     ),
     DemoScenario(
         id="en-contingency-customs",
-        short_title="Unknown Customs Hold",
+        short_title="Unknown Hold",
+        icon="❓",
         plain_tag="Check & Branch",
         plain_summary="Nobody knows whether customs is holding the shipment: check first, then branch.",
         focus_tab="plan",
@@ -379,6 +426,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="customs-known",
+                switch_label="Customs hold confirmed",
+                default_on=False,
                 label="Resolve uncertainty: a customs hold exists",
                 group="observability",
                 description="With the hold observed there is one world, so the contingency tree "
@@ -391,7 +440,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
     ),
     DemoScenario(
         id="de-compound-policy-routing",
-        short_title="German Policy Q&A",
+        short_title="Policy Q&A",
+        icon="🔍",
         plain_tag="Search & Cost",
         plain_summary="A German policy question full of long compound words, answered with a cheaper model.",
         focus_tab="retrieval",
@@ -408,6 +458,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="ask-in-english",
+                switch_label="Ask in English",
+                default_on=False,
                 label="Ask the same question in English",
                 group="language",
                 description="Same policies, no compounds to split: compare compound density "
@@ -498,6 +550,7 @@ def _ground_mentioned(tools: list[str], entity: str) -> list[GroundAction]:
 
 _ATOM = re.compile(r"^(\w+)\((.*)\)$")
 _CITY = {
+    "mailand": "Milan",
     "zuerich": "Zürich",
     "muenchen": "München",
     "koeln": "Köln",
@@ -596,6 +649,83 @@ def _explain_obligation(check: RequirementCheck) -> ObligationNote:
     return ObligationNote(
         requirement=req, satisfied=check.satisfied, title=title, why=why, status=status
     )
+
+
+_GOODS_CHIP = {
+    "pharma_cold": "Cold-chain pharma (2–8 °C)",
+    "hazardous": "Hazardous goods",
+    "dual_use": "Dual-use goods",
+}
+_DOC_CHIP = {"customs_declaration": "Customs declaration", "temperature_log": "Temperature log"}
+
+
+def _carrier(token: str) -> str:
+    """``examplecarrier_north`` -> ``ExampleCarrier-North``."""
+    head, _, tail = token.partition("_")
+    name = "ExampleCarrier" if head == "examplecarrier" else head.title()
+    return f"{name}-{tail.title()}" if tail else name
+
+
+def _clock(hour: float) -> str:
+    h = int(hour) % 24
+    m = round((hour - int(hour)) * 60)
+    return f"{h:02d}:{m:02d}"
+
+
+def case_highlights(audit: AuditTrace) -> list[CaseHighlight]:
+    """Glanceable chips for the console's case card, from the extracted frame."""
+    frame = audit.extraction
+    if frame is None:
+        return []
+    out: list[CaseHighlight] = []
+    facts: dict[str, list[list[str]]] = {}
+    for f in frame.facts:
+        facts.setdefault(f.predicate, []).append(list(f.args))
+    if frame.intent == "question":
+        lang = "German" if frame.language == "de" else "English"
+        out.append(CaseHighlight(kind="question", text=f"Policy question in {lang}"))
+    origin = facts.get("origin_city", [[""]])[0][-1]
+    dest = facts.get("destination_city", [[""]])[0][-1]
+    if origin and dest:
+        out.append(CaseHighlight(kind="route", text=f"{_place(origin)} → {_place(dest)}"))
+    for args in facts.get("carries", []):
+        out.append(
+            CaseHighlight(
+                kind="goods", text=_GOODS_CHIP.get(args[1], humanize(args[1]).capitalize())
+            )
+        )
+    certified = {args[0] for args in facts.get("certified", []) if args[1] == "gdp"}
+    for args in facts.get("booked_with", []):
+        label = _carrier(args[1])
+        out.append(CaseHighlight(kind="carrier", text=label))
+        out.append(
+            CaseHighlight(
+                kind="status",
+                text="GDP-certified" if args[1] in certified else "GDP certification not shown",
+                ok=args[1] in certified,
+            )
+        )
+    for args in facts.get("has_doc", []):
+        out.append(
+            CaseHighlight(
+                kind="doc", text=_DOC_CHIP.get(args[1], humanize(args[1]).capitalize()), ok=True
+            )
+        )
+    if "on_customs_hold" in facts:
+        out.append(CaseHighlight(kind="status", text="On customs hold", ok=False))
+    if "customs_hold" in frame.unknown_fluents:
+        out.append(CaseHighlight(kind="status", text="Customs hold unknown", ok=None))
+    for args in facts.get("data_hosted_in", []):
+        eu = args[1] in {"eu", "de", "at", "ch", "fr", "nl"}
+        out.append(CaseHighlight(kind="data", text=f"Data hosted in {args[1].upper()}", ok=eu))
+    for iv in frame.intervals:
+        out.append(
+            CaseHighlight(
+                kind="time",
+                text=f"{humanize(iv.name).capitalize()} {_clock(iv.start)}–{_clock(iv.end)}",
+            )
+        )
+    return out
 
 
 def obligation_notes(audit: AuditTrace) -> list[ObligationNote]:
@@ -1170,4 +1300,5 @@ def compare(orchestrator: NeuroSymbolicOrchestrator, query: str) -> CompareRespo
         pipeline=with_plain_labels(pipeline_stages(audit), audit),
         obligations=obligation_notes(audit),
         orchestrator_plain=plain_outcome(audit),
+        case_highlights=case_highlights(audit),
     )

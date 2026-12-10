@@ -488,7 +488,7 @@ def test_scenarios_carry_plain_english_picker_metadata(client: TestClient) -> No
         "en-contingency-customs": "plan",
         "de-compound-policy-routing": "retrieval",
     }
-    assert scenarios["de-cold-chain-hitl"]["short_title"] == "Missing Customs Papers"
+    assert scenarios["de-cold-chain-hitl"]["short_title"] == "Missing Customs"
     for s in scenarios.values():
         assert s["short_title"]
         assert s["plain_tag"]
@@ -539,14 +539,110 @@ def test_compare_returns_plain_text_for_every_section(client: TestClient, scenar
         assert "_" not in failure["plain"], failure["plain"]
 
 
-def test_console_markup_is_simplified() -> None:
+def _console_html() -> str:
     from orchestrator.api.app import STATIC_DIR
 
-    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+
+
+def test_console_has_simple_and_engineer_views() -> None:
+    html = _console_html()
     assert 'id="kpis"' not in html
     assert 'id="verdict"' not in html
-    assert "See how a safety layer stops AI agent mistakes" in html
-    assert 'id="help"' in html
-    assert "How it works" in html
+    assert "Stop AI agents from making costly mistakes" in html
+    assert 'id="mode-simple"' in html
+    assert 'id="mode-engineer"' in html
+    # Simple View is the default and the engineer tooling is gated behind the switch
+    assert 'root.setAttribute("data-mode", "simple")' in html
+    assert html.count('class="eng-only"') == 1
+    eng = html.index('class="eng-only"')
+    for anchor in ('id="pipeline"', 'id="inspector"', 'id="history-strip"'):
+        assert html.index(anchor) > eng, anchor
+    assert 'class="bridge simple-only"' in html
+    assert "Explore Engineer View" in html
+    # the raw prompt sits behind a disclosure, the case card leads
+    assert 'id="editor" class="case__editor" hidden' in html
+    assert html.index('id="case"') < html.index('id="compare"')
     assert 'id="compare"' in html
-    assert 'id="history-strip"' in html
+
+
+def test_console_has_quick_tour_and_disclaimer() -> None:
+    html = _console_html()
+    assert 'id="tour-btn"' in html
+    assert "Quick Tour" in html
+    assert 'id="tour"' in html
+    assert 'id="tour-next"' in html
+    assert 'id="tour-skip"' in html
+    assert (
+        "All scenarios, policies and carriers are fictional and illustrative"
+        " · not legal or compliance advice"
+    ) in html
+
+
+def test_console_switches_are_accessible_toggles() -> None:
+    from orchestrator.api.app import STATIC_DIR
+
+    js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    assert 'role: "switch"' in js
+    assert '"aria-checked"' in js
+    assert "default_on" in js
+    assert "case_highlights" in js
+
+
+def test_every_mutation_has_a_switch_label_and_position(client: TestClient) -> None:
+    scenarios = {s["id"]: s for s in client.get("/v1/demo/scenarios").json()}
+    for sc in scenarios.values():
+        assert sc["icon"]
+        for m in sc["mutations"]:
+            assert m["switch_label"], m["id"]
+            assert len(m["switch_label"]) <= 40, m["switch_label"]
+            assert isinstance(m["default_on"], bool)
+    switches = {m["id"]: m for m in scenarios["de-cold-chain-hitl"]["mutations"]}
+    assert switches["attach-evidence"]["switch_label"] == "Customs form & temp log"
+    assert switches["attach-evidence"]["default_on"] is False
+    assert switches["non-gdp-carrier"]["switch_label"] == "GDP-certified carrier"
+    assert switches["non-gdp-carrier"]["default_on"] is True
+
+
+def test_compare_returns_case_highlights_from_live_extraction(client: TestClient) -> None:
+    scenarios = {s["id"]: s for s in client.get("/v1/demo/scenarios").json()}
+    sc = scenarios["de-cold-chain-hitl"]
+    body = _compare(client, sc["id"])
+    chips = {(c["kind"], c["text"]) for c in body["case_highlights"]}
+    assert ("route", "Hamburg → Zürich") in chips
+    assert ("carrier", "ExampleCarrier-North") in chips
+    assert ("goods", "Cold-chain pharma (2–8 °C)") in chips
+    status = {c["text"]: c["ok"] for c in body["case_highlights"] if c["kind"] == "status"}
+    assert status == {"GDP-certified": True}
+
+    # highlights are recomputed from the edited request, not stored per scenario
+    m = next(m for m in sc["mutations"] if m["id"] == "attach-evidence")
+    edited = client.post(
+        "/v1/demo/compare", json={"query": sc["query"].replace(m["find"], m["replace"])}
+    ).json()
+    docs = {c["text"] for c in edited["case_highlights"] if c["kind"] == "doc"}
+    assert docs == {"Customs declaration", "Temperature log"}
+
+    m = next(m for m in sc["mutations"] if m["id"] == "non-gdp-carrier")
+    edited = client.post(
+        "/v1/demo/compare", json={"query": sc["query"].replace(m["find"], m["replace"])}
+    ).json()
+    status = {c["text"]: c["ok"] for c in edited["case_highlights"] if c["kind"] == "status"}
+    assert status == {"GDP certification not shown": False}
+
+
+@pytest.mark.parametrize(
+    ("scenario_id", "kinds"),
+    [
+        ("de-temporal-sla-conflict", {"time"}),
+        ("en-contingency-customs", {"route", "status"}),
+        ("de-compound-policy-routing", {"question", "goods", "doc"}),
+    ],
+)
+def test_case_highlights_cover_every_scenario_shape(
+    client: TestClient, scenario_id: str, kinds: set[str]
+) -> None:
+    body = _compare(client, scenario_id)
+    assert {c["kind"] for c in body["case_highlights"]} == kinds
+    for c in body["case_highlights"]:
+        assert "_" not in c["text"], c["text"]

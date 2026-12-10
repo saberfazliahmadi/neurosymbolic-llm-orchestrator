@@ -18,6 +18,7 @@ const state = {
   pending: null,         // run options queued while a run is in flight
   history: [],           // [{ label, outcome, query, result, scenario }]
   replay: { token: 0, index: -1 },
+  editorOpen: false,     // "Edit raw prompt" expanded in Simple View
 };
 
 // --------------------------------------------------------------------------- labels
@@ -82,13 +83,12 @@ async function loadScenarios() {
     const title = sc.short_title || sc.title;
     grid.append(h("button", {
       type: "button", class: "scenario-card", "aria-pressed": "false", "data-id": sc.id,
-      title: `${sc.plain_summary || sc.subtitle}\nUnder the hood: ${sc.skills_highlighted.join(" · ")}`,
+      "aria-label": `Scenario ${i + 1}: ${title} (${sc.language.toUpperCase()})`,
+      title: `${sc.plain_summary || sc.subtitle}\n${sc.language.toUpperCase()} · ${sc.plain_tag || sc.category}`,
       onclick: () => selectScenario(sc),
     },
-    h("span", { class: "scenario-card__title" }, h("span", { class: "scenario-card__num" }, `${i + 1}.`), ` ${title}`),
-    h("span", { class: "scenario-card__meta" },
-      h("span", { class: `tag tag--lang tag--${sc.language}` }, sc.language.toUpperCase()),
-      ` ${sc.plain_tag || sc.category}`)));
+    h("span", { class: "scenario-card__icon", "aria-hidden": "true" }, sc.icon || "•"),
+    h("span", { class: "scenario-card__title" }, title)));
   });
   grid.setAttribute("aria-busy", "false");
 }
@@ -98,9 +98,7 @@ function markActive(sc) {
   for (const card of document.querySelectorAll(".scenario-card[data-id]")) {
     card.setAttribute("aria-pressed", sc && card.dataset.id === sc.id ? "true" : "false");
   }
-  const cap = clear($("scenario-caption"));
-  if (sc) cap.append(h("strong", {}, "The request"), h("span", { class: "muted" }, ` · ${sc.plain_summary || sc.subtitle}`));
-  else cap.append(h("strong", {}, "Your request"));
+  $("case-summary").textContent = sc ? sc.plain_summary || sc.subtitle : "Your own request, read by the LLM parser.";
   try { history.replaceState(null, "", sc ? `#${sc.id}` : window.location.pathname); } catch (_) { /* sandboxed */ }
 }
 
@@ -133,37 +131,37 @@ function applicableMutations() {
   return out;
 }
 
-/** "fix" if the edit leads to safe execution from a blocked state, "break" if the reverse. */
-function effectOf(m) {
-  const now = state.last ? state.last.audit.outcome : null;
-  if (m.expected_outcome === "executed" && now && now !== "executed") return "fix";
-  if (m.expected_outcome !== "executed" && now === "executed") return "break";
-  return "change";
-}
-const EFFECT = {
-  fix: { icon: "✨", prefix: "Try fixing it: " },
-  break: { icon: "⚡", prefix: "Break it: " },
-  change: { icon: "↻", prefix: "Change it: " },
-};
+/** A switch is ON when the scenario's default state holds; applying the mutation flips it. */
+function switchOn(m, active) { return m.default_on ? !active : active; }
 
 function renderLab() {
-  const chips = clear($("lab-chips"));
+  const box = clear($("lab-chips"));
   const items = applicableMutations();
   $("lab").hidden = items.length === 0;
+  const flipped = items.filter((x) => x.active);
+  const summary = $("case-summary");
+  if (state.active && flipped.length) {
+    summary.textContent = `You changed this case: ${flipped.map(({ m, active }) => `${m.switch_label || m.label} ${switchOn(m, active) ? "ON" : "OFF"}`).join(", ")}.`;
+    summary.title = `Original: ${state.active.plain_summary || state.active.subtitle}`;
+  } else if (state.active) {
+    summary.textContent = state.active.plain_summary || state.active.subtitle;
+    summary.title = "";
+  }
   for (const { m, active, available } of items) {
     const disabled = !active && !available;
-    const fx = EFFECT[active ? "change" : effectOf(m)];
-    chips.append(h("button", {
-      type: "button",
-      class: `chip chip--${active ? "active" : effectOf(m)} ${active ? "is-active" : ""}`,
-      "aria-pressed": active ? "true" : "false",
+    const on = switchOn(m, active);
+    const label = m.switch_label || m.label;
+    box.append(h("button", {
+      type: "button", role: "switch", class: `switch ${on ? "is-on" : ""}`,
+      "aria-checked": on ? "true" : "false",
       "data-mutation": m.id,
       disabled: disabled || state.busy,
-      title: disabled ? "The phrase this edit changes is no longer in the request." : m.description,
+      title: disabled ? "The phrase this switch edits is no longer in the request." : `${m.label}: ${m.description}`,
       onclick: () => applyMutation(m),
     },
-    h("span", { class: "chip__icon", "aria-hidden": "true" }, active ? "↶" : fx.icon),
-    h("span", {}, active ? `Undo: ${m.label}` : `${fx.prefix}${m.label}`)));
+    h("span", { class: "switch__label" }, label),
+    h("span", { class: "switch__track", "aria-hidden": "true" }, h("span", { class: "switch__thumb" })),
+    h("span", { class: "switch__state", "aria-hidden": "true" }, on ? "ON" : "OFF")));
   }
 }
 
@@ -354,7 +352,20 @@ function baselineVerdict(b) {
 }
 
 function footItem(label, value, mod = "") {
-  return h("span", { class: "foot__item" }, h("span", { class: "foot__label" }, `${label} `), h("span", { class: `foot__value ${mod}` }, value));
+  return h("span", { class: "foot__item" }, label ? h("span", { class: "foot__label" }, `${label} `) : null, h("span", { class: `foot__value ${mod}` }, value));
+}
+
+const CHIP_ICON = { route: "📍", goods: "📦", carrier: "🚚", doc: "📄", status: "", time: "🕘", data: "🗄️", question: "💬" };
+
+function renderCase(result) {
+  const list = clear($("case-chips"));
+  for (const c of result.case_highlights || []) {
+    const mood = c.ok === true ? "ok" : c.ok === false ? "bad" : "neutral";
+    const icon = c.kind === "status" ? (c.ok === true ? "✓" : c.ok === false ? "✗" : "?") : CHIP_ICON[c.kind] || "•";
+    list.append(h("li", { class: `fact-chip fact-chip--${c.kind} fact-chip--${mood}` },
+      h("span", { class: "fact-chip__icon", "aria-hidden": "true" }, icon), h("span", {}, c.text)));
+  }
+  if (!list.childElementCount) list.append(h("li", { class: "fact-chip fact-chip--neutral" }, "No structured facts extracted"));
 }
 
 function renderCompare(result, prev) {
@@ -379,9 +390,9 @@ function renderCompare(result, prev) {
     body.append(h("p", { class: "side__text" }, "Its verdict matches the verifier on this case, but it gives no proof anyone could check."));
   }
   clear($("baseline-foot")).append(
-    footItem("Model", "Frontier"),
-    footItem("Cost", usd(b.cost_usd)),
-    footItem("Audit proof", "None", "foot__value--bad"));
+    footItem("", "Frontier model"),
+    footItem("", usd(b.cost_usd)),
+    footItem("", "No audit proof", "foot__value--bad"));
 
   // ---- right: with safety layer
   const o = OUTCOME[a.outcome] || { label: a.outcome, short: a.outcome, cls: "bad" };
@@ -393,6 +404,10 @@ function renderCompare(result, prev) {
   const flipped = Boolean(prev) && prev.audit.outcome !== a.outcome;
   const side = document.querySelector(".side--ns");
   side.className = `side side--ns side--${o.cls}${flipped ? " is-flipped" : ""}`;
+  $("hybrid-icon").textContent = o.cls === "ok" ? "✓" : o.cls === "warn" ? "🛡️" : "✕";
+  const badge = $("flip-badge");
+  badge.hidden = !flipped;
+  if (flipped) flash(badge);
   const hbody = clear($("hybrid-body"));
   if (flipped) {
     const p = OUTCOME[prev.audit.outcome] || { label: prev.audit.outcome };
@@ -412,9 +427,9 @@ function renderCompare(result, prev) {
   const saved = result.llm_cost_saved_pct;
   const tier = a.routing ? TIER[a.routing.tier] || a.routing.tier : "–";
   clear($("hybrid-foot")).append(
-    footItem("Model", tier),
-    footItem("Cost", `${a.cost ? usd(a.cost.llm_usd) : "–"}${saved ? ` (${Math.round(saved)}% cheaper)` : ""}`, saved > 0 ? "foot__value--good" : ""),
-    footItem("Checked in", ms(result.overhead_ms)));
+    footItem("", `${tier} model`),
+    footItem("", `${a.cost ? usd(a.cost.llm_usd) : "–"}${saved ? ` (${Math.round(saved)}% cheaper)` : ""}`, saved > 0 ? "foot__value--good" : ""),
+    footItem("", `checked in ${ms(result.overhead_ms)}`));
 }
 
 // --------------------------------------------------------------------------- "how it decided" + replay
@@ -549,39 +564,124 @@ function mutationFor(group) {
 }
 
 function renderAll(result, prev) {
+  renderCase(result);
   renderCompare(result, prev);
   renderPipeline(result);
   renderInspector(result, { mutationFor, applyMutation });
 }
 
-// --------------------------------------------------------------------------- "how it works" modal
+// --------------------------------------------------------------------------- view modes & raw-prompt editor
 
-const modal = { opener: null };
-function openHelp() {
-  modal.opener = document.activeElement;
-  $("help").hidden = false;
-  document.body.classList.add("has-modal");
-  $("help-go").focus();
+function currentMode() { return document.documentElement.getAttribute("data-mode") === "engineer" ? "engineer" : "simple"; }
+
+function syncEditor() {
+  const open = currentMode() === "engineer" || state.editorOpen;
+  $("editor").hidden = !open;
+  const btn = $("edit-toggle");
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.hidden = currentMode() === "engineer";
 }
-function closeHelp() {
-  $("help").hidden = true;
-  document.body.classList.remove("has-modal");
-  if (modal.opener && modal.opener.focus) modal.opener.focus();
+
+function setMode(mode, opts = {}) {
+  document.documentElement.setAttribute("data-mode", mode);
+  for (const b of document.querySelectorAll("#mode-switch .segmented__btn")) b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+  try { localStorage.setItem("nso-mode", mode); } catch (_) { /* storage disabled */ }
+  syncEditor();
+  if (mode === "engineer" && opts.scroll) {
+    if (state.last) activateTab(opts.tab || bestTab(state.last));
+    $(opts.target || "pipeline").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  }
 }
-function initHelp() {
-  $("help-btn").addEventListener("click", openHelp);
-  $("help-close").addEventListener("click", closeHelp);
-  $("help-go").addEventListener("click", closeHelp);
-  $("help").addEventListener("mousedown", (e) => { if (e.target === $("help")) closeHelp(); });
-  $("help").addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { e.preventDefault(); closeHelp(); }
+
+/** Run something that lives in Engineer View: switch first, then act. */
+function inEngineer(fn) {
+  if (currentMode() !== "engineer") setMode("engineer");
+  fn();
+}
+
+function initModes() {
+  for (const b of document.querySelectorAll("#mode-switch .segmented__btn")) b.addEventListener("click", () => setMode(b.dataset.mode));
+  $("bridge-btn").addEventListener("click", () => setMode("engineer", { scroll: true }));
+  $("edit-toggle").addEventListener("click", () => {
+    state.editorOpen = !state.editorOpen;
+    syncEditor();
+    if (state.editorOpen) $("query").focus();
+  });
+  setMode(currentMode());
+}
+
+// --------------------------------------------------------------------------- quick tour (3-step spotlight)
+
+const TOUR = [
+  { target: "scenario-grid", text: "1. Pick any real-world shipping scenario — German or English." },
+  { target: "lab", text: "2. Flip a switch to fix or break the request, and watch the AI safety verdict flip live." },
+  { target: "mode-switch", text: "3. Switch to Engineer View anytime to inspect the math: Horn proofs, Allen timelines, parallel tool graphs & audit JSON." },
+];
+const tour = { step: -1, opener: null };
+
+function placeTour() {
+  const s = TOUR[tour.step];
+  if (!s) return;
+  const el = $(s.target);
+  const r = el.getBoundingClientRect();
+  const pad = 6;
+  const spot = $("tour-spot");
+  Object.assign(spot.style, { top: `${r.top - pad}px`, left: `${r.left - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+  const card = $("tour-card");
+  const cw = Math.min(340, window.innerWidth - 24);
+  card.style.width = `${cw}px`;
+  const below = r.bottom + 14;
+  const ch = card.offsetHeight || 140;
+  const top = below + ch < window.innerHeight ? below : Math.max(12, r.top - ch - 14);
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), window.innerWidth - cw - 12);
+  Object.assign(card.style, { top: `${top}px`, left: `${left}px` });
+}
+
+function showTourStep(i) {
+  tour.step = i;
+  const s = TOUR[i];
+  const el = $(s.target);
+  if (el.hidden) el.hidden = false;
+  el.scrollIntoView({ block: "center", behavior: "auto" });
+  $("tour-count").textContent = `Step ${i + 1} of ${TOUR.length}`;
+  $("tour-text").textContent = s.text;
+  $("tour-next").textContent = i === TOUR.length - 1 ? "Done" : "Next →";
+  placeTour();
+  $("tour-next").focus();
+}
+
+function startTour() {
+  if (!$("palette").hidden) closePalette();
+  tour.opener = document.activeElement;
+  $("tour").hidden = false;
+  document.body.classList.add("has-tour");
+  showTourStep(0);
+}
+
+function endTour() {
+  if ($("tour").hidden) return;
+  $("tour").hidden = true;
+  document.body.classList.remove("has-tour");
+  tour.step = -1;
+  try { localStorage.setItem("nso-toured", "1"); } catch (_) { /* storage disabled */ }
+  if (tour.opener && tour.opener.focus) tour.opener.focus();
+}
+
+function initTour() {
+  $("tour-btn").addEventListener("click", startTour);
+  $("tour-skip").addEventListener("click", endTour);
+  $("tour-next").addEventListener("click", () => (tour.step >= TOUR.length - 1 ? endTour() : showTourStep(tour.step + 1)));
+  $("tour").addEventListener("mousedown", (e) => { if (!$("tour-card").contains(e.target)) endTour(); });
+  $("tour").addEventListener("keydown", (e) => {
     if (e.key === "Tab") {
-      const f = [$("help-close"), $("help-go")];
+      const f = [$("tour-skip"), $("tour-next")];
       const i = f.indexOf(document.activeElement);
       e.preventDefault();
       f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
     }
   });
+  window.addEventListener("resize", placeTour);
+  window.addEventListener("scroll", placeTour, { passive: true });
 }
 
 // --------------------------------------------------------------------------- command palette
@@ -593,19 +693,24 @@ function commands() {
   }));
   for (const { m, active, available } of applicableMutations()) {
     if (!active && !available) continue;
-    list.push({ group: "Try changing it", label: active ? `Undo: ${m.label}` : m.label, hint: m.group, run: () => applyMutation(m) });
+    const on = switchOn(m, active);
+    list.push({ group: "Switches", label: `Turn ${on ? "off" : "on"}: ${m.switch_label || m.label}`, hint: m.label, run: () => applyMutation(m) });
   }
+  list.push(
+    { group: "View", label: "Simple View", hint: "overview", run: () => { setMode("simple"); window.scrollTo({ top: 0 }); } },
+    { group: "View", label: "Engineer View", hint: "trace & proofs", run: () => setMode("engineer", { scroll: true }) },
+  );
   TABS.forEach((t, i) => list.push({
     group: "Under the hood", label: `Open ${TAB_LABEL[t]}`, hint: `tab ${i + 1}`,
-    run: () => { activateTab(t); $("inspector").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" }); },
+    run: () => setMode("engineer", { scroll: true, tab: t, target: "inspector" }),
   }));
   list.push(
-    { group: "Actions", label: "Replay how it decided", hint: "6 steps", run: () => { $("pipeline").scrollIntoView({ block: "center" }); replay(); } },
+    { group: "Actions", label: "Replay how it decided", hint: "6 steps", run: () => inEngineer(() => { $("pipeline").scrollIntoView({ block: "center" }); replay(); }) },
     { group: "Actions", label: "Run current request", hint: "Ctrl+Enter", run: () => run({ label: "Custom request", scroll: true, reason: "manual" }) },
     { group: "Actions", label: "Copy as curl", hint: "/v1/orchestrate", run: () => copyText(curlCommand($("query").value.trim()), "curl command") },
     { group: "Actions", label: "Download audit_trace.json", hint: "export", run: () => { if (state.last) downloadJson(state.last.audit, "audit_trace.json"); } },
-    { group: "Actions", label: "Focus request editor", hint: "editor", run: () => $("query").focus() },
-    { group: "Help", label: "How it works", hint: "15 s", run: openHelp },
+    { group: "Actions", label: "Edit raw prompt", hint: "DE/EN editor", run: () => { state.editorOpen = true; syncEditor(); $("query").focus(); } },
+    { group: "Help", label: "Quick tour", hint: "3 steps", run: startTour },
     { group: "Appearance", label: "Toggle light / dark theme", hint: "theme", run: toggleTheme },
   );
   return list;
@@ -664,6 +769,7 @@ function execPalette(i) {
 
 function initPalette() {
   $("palette-btn").addEventListener("click", openPalette);
+  $("footer-palette").addEventListener("click", openPalette);
   $("palette-input").addEventListener("input", filterPalette);
   $("palette-input").addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); palette.index = Math.min(palette.items.length - 1, palette.index + 1); drawPalette(); }
@@ -676,12 +782,12 @@ function initPalette() {
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      if (!$("help").hidden) closeHelp();
+      endTour();
       if ($("palette").hidden) openPalette(); else closePalette();
     } else if (e.key === "Escape" && !$("palette").hidden) {
       closePalette();
-    } else if (e.key === "Escape" && !$("help").hidden) {
-      closeHelp();
+    } else if (e.key === "Escape" && !$("tour").hidden) {
+      endTour();
     }
   });
 }
@@ -695,7 +801,8 @@ async function init() {
   $("step-btn").addEventListener("click", stepOnce);
   initTabs();
   initForm();
-  initHelp();
+  initModes();
+  initTour();
   initPalette();
   loadHealth();
   await loadScenarios();

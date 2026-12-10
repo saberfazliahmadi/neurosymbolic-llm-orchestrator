@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Neuro-Symbolic LLM Orchestrator · DACH Logistics &amp; SLA Compliance Console</title>
-  <meta name="description" content="See how a verification layer stops AI agent mistakes: a standard LLM vs. a neuro-symbolic orchestrator on fictional DACH logistics cases, with replayable proofs.">
+  <meta name="description" content="Stop AI agents from making costly mistakes: a standard LLM vs. a deterministic safety layer on fictional DACH logistics cases, with replayable proofs.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111827'/%3E%3Cpath d='M9 22V10l7 8 7-8v12' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="static/styles.css">
   <script>
     (function () {
+      var root = document.documentElement;
       try {
-        var saved = localStorage.getItem("nso-theme");
-        document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
-      } catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
+        root.setAttribute("data-theme", localStorage.getItem("nso-theme") === "dark" ? "dark" : "light");
+        root.setAttribute("data-mode", localStorage.getItem("nso-mode") === "engineer" ? "engineer" : "simple");
+      } catch (e) {
+        root.setAttribute("data-theme", "light");
+        root.setAttribute("data-mode", "simple");
+      }
     })();
   </script>
   <link rel="modulepreload" href="static/dom.js">
@@ -27,18 +31,21 @@
     <div class="topbar__inner">
       <div class="brand">
         <span class="brand__mark" aria-hidden="true">N</span>
-        <h1 class="brand__title">Neuro-Symbolic AI Orchestrator</h1>
+        <h1 class="brand__title">Neuro-Symbolic AI</h1>
         <span id="mode-pill" class="pill pill--neutral" role="status" aria-live="polite" title="LLM backend reported by /health">Checking…</span>
       </div>
+      <div id="mode-switch" class="segmented" role="group" aria-label="View mode">
+        <button id="mode-simple" class="segmented__btn" type="button" aria-pressed="true" data-mode="simple">Simple View</button>
+        <button id="mode-engineer" class="segmented__btn" type="button" aria-pressed="false" data-mode="engineer">Engineer View</button>
+      </div>
       <nav class="topbar__nav" aria-label="Quick links">
-        <button id="help-btn" class="navbtn" type="button" aria-haspopup="dialog" aria-controls="help">
-          <span class="navbtn__q" aria-hidden="true">?</span><span class="navbtn__text">How it works</span>
+        <button id="tour-btn" class="navbtn" type="button">
+          <span class="navbtn__q" aria-hidden="true">?</span><span class="navbtn__text">Quick Tour</span>
         </button>
-        <button id="palette-btn" class="cmdk" type="button" aria-haspopup="dialog" aria-controls="palette"
+        <button id="palette-btn" class="cmdk eng-only" type="button" aria-haspopup="dialog" aria-controls="palette"
           aria-keyshortcuts="Control+K Meta+K" aria-label="Open command palette (Ctrl or Command + K)" title="Command palette (Ctrl/⌘ + K)">
           <span aria-hidden="true">⌘K</span>
         </button>
-        <a class="navlink" href="docs" target="_blank" rel="noopener">OpenAPI</a>
         <a class="navlink" href="https://github.com/saberfazliahmadi/neurosymbolic-llm-orchestrator" target="_blank" rel="noopener">GitHub</a>
         <button id="theme-toggle" class="btn btn--ghost btn--icon" type="button" aria-label="Switch to dark mode">
           <span class="theme-icon" aria-hidden="true"></span><span class="theme-label">Dark</span>
@@ -49,11 +56,11 @@
 
   <main id="workspace" class="container">
     <section class="hero" aria-labelledby="hero-title">
-      <h2 id="hero-title" class="hero__title">See how a safety layer stops AI agent mistakes</h2>
-      <p class="hero__sub">Pick a shipping request below. Compare what a standard LLM does on its own vs. when every rule, schedule, and tool call is verified before running.</p>
+      <h2 id="hero-title" class="hero__title">Stop AI agents from making costly mistakes</h2>
+      <p class="hero__sub">Standard LLMs guess from text. Flip a switch below to see what happens when a deterministic safety layer checks every rule, schedule, and tool order first.</p>
     </section>
 
-    <section class="picker" aria-label="Scenarios">
+    <nav class="picker" aria-label="Scenarios">
       <div id="scenario-grid" class="scenario-grid" role="group" aria-label="Choose a scenario" aria-busy="true">
         <span class="scenario-card scenario-card--skeleton" aria-hidden="true"></span>
         <span class="scenario-card scenario-card--skeleton" aria-hidden="true"></span>
@@ -62,28 +69,35 @@
         <span class="scenario-card scenario-card--skeleton" aria-hidden="true"></span>
         <span class="scenario-card scenario-card--skeleton" aria-hidden="true"></span>
       </div>
-    </section>
+    </nav>
 
-    <form id="query-form" class="requestbar" novalidate>
-      <div class="requestbar__row">
-        <label for="query" class="visually-hidden">Request (German or English)</label>
-        <span id="scenario-caption" class="requestbar__label" aria-live="polite">Request</span>
-        <textarea id="query" name="query" rows="2" minlength="5" maxlength="8000" spellcheck="false"
-          placeholder="Type a shipping request in German or English…"></textarea>
-        <div class="requestbar__actions">
-          <button id="run-btn" class="btn btn--primary" type="submit" title="Run (Ctrl/⌘ + Enter)">
-            <span class="spinner" aria-hidden="true"></span>
-            <span class="btn__label">Run</span>
-          </button>
-          <button id="clear-btn" class="btn btn--ghost" type="button" title="Restore the scenario's original request">Reset</button>
-        </div>
+    <section id="case" class="case" aria-labelledby="case-title">
+      <div class="case__facts">
+        <h3 id="case-title" class="case__eyebrow">The case</h3>
+        <p id="case-summary" class="case__summary">Loading scenario 1…</p>
+        <ul id="case-chips" class="case__chips" aria-label="Key facts read from the request"></ul>
       </div>
-      <div id="lab" class="whatif" hidden>
-        <span id="lab-title" class="whatif__label">Try changing it</span>
-        <div id="lab-chips" class="whatif__chips" role="group" aria-labelledby="lab-title"></div>
+      <div id="lab" class="case__switches" hidden>
+        <h3 id="lab-title" class="case__eyebrow">Test the safety layer</h3>
+        <div id="lab-chips" class="switches" role="group" aria-labelledby="lab-title"></div>
+      </div>
+      <button id="edit-toggle" class="case__edit" type="button" aria-expanded="false" aria-controls="editor">Edit raw prompt (DE/EN) <span aria-hidden="true">▾</span></button>
+      <div id="editor" class="case__editor" hidden>
+        <form id="query-form" class="requestbar" novalidate>
+          <label for="query" class="visually-hidden">Request (German or English)</label>
+          <textarea id="query" name="query" rows="3" minlength="5" maxlength="8000" spellcheck="false"
+            placeholder="Type a shipping request in German or English…"></textarea>
+          <div class="requestbar__actions">
+            <button id="run-btn" class="btn btn--primary" type="submit" title="Run (Ctrl/⌘ + Enter)">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn__label">Run</span>
+            </button>
+            <button id="clear-btn" class="btn btn--ghost" type="button" title="Restore the scenario's original request">Reset</button>
+          </div>
+        </form>
         <div id="lab-diff" class="diff" aria-live="polite" hidden></div>
       </div>
-    </form>
+    </section>
 
     <div id="error-banner" class="banner banner--error" role="alert" hidden></div>
 
@@ -97,98 +111,89 @@
 
       <div id="compare" class="compare" aria-live="polite">
         <article class="side side--llm" aria-labelledby="baseline-title">
-          <header class="side__head">
-            <h3 id="baseline-title" class="side__who">Standard AI <span class="muted">(Pure LLM)</span></h3>
-            <span id="baseline-verdict" class="verdict-badge"></span>
-          </header>
+          <h3 id="baseline-title" class="side__who">Standard AI <span class="muted">· Pure LLM</span></h3>
+          <p class="side__verdict"><span class="side__icon" aria-hidden="true">✕</span><span id="baseline-verdict" class="verdict-badge"></span></p>
           <div id="baseline-body" class="side__body"></div>
-          <footer id="baseline-foot" class="side__foot"></footer>
+          <p id="baseline-foot" class="side__foot"></p>
         </article>
         <article class="side side--ns" aria-labelledby="hybrid-title">
-          <header class="side__head">
-            <h3 id="hybrid-title" class="side__who">With Safety Layer <span class="muted">(this orchestrator)</span></h3>
-            <span id="hybrid-outcome" class="verdict-badge"></span>
-          </header>
+          <h3 id="hybrid-title" class="side__who">With Safety Layer <span class="muted">· this orchestrator</span></h3>
+          <p class="side__verdict"><span id="hybrid-icon" class="side__icon" aria-hidden="true">🛡️</span><span id="hybrid-outcome" class="verdict-badge"></span><span id="flip-badge" class="flip-badge" hidden>Flipped!</span></p>
           <div id="hybrid-body" class="side__body"></div>
-          <footer id="hybrid-foot" class="side__foot"></footer>
+          <p id="hybrid-foot" class="side__foot"></p>
         </article>
       </div>
 
-      <section id="pipeline" class="flow" aria-labelledby="pipeline-title">
-        <div class="flow__head">
-          <h3 id="pipeline-title" class="flow__title">How it decided</h3>
-          <div id="narration" class="narration" aria-live="polite"></div>
-          <div class="flow__controls">
-            <button id="replay-btn" class="btn btn--small" type="button" aria-pressed="false">▶ Replay</button>
-            <button id="step-btn" class="btn btn--small btn--ghost" type="button">Step</button>
+      <aside id="bridge" class="bridge simple-only" aria-label="Engineer deep dive">
+        <p class="bridge__text">Want to inspect the formal Horn proof tree, Allen SVG timeline, parallel POP tool graph, RL cost simulator, and replayable audit JSON?</p>
+        <button id="bridge-btn" class="btn btn--primary" type="button">Explore Engineer View (6-Stage Trace &amp; Proofs) →</button>
+      </aside>
+
+      <div class="eng-only">
+        <section id="pipeline" class="flow" aria-labelledby="pipeline-title">
+          <div class="flow__head">
+            <h3 id="pipeline-title" class="flow__title">How it decided</h3>
+            <div id="narration" class="narration" aria-live="polite"></div>
+            <div class="flow__controls">
+              <button id="replay-btn" class="btn btn--small" type="button" aria-pressed="false">▶ Replay</button>
+              <button id="step-btn" class="btn btn--small btn--ghost" type="button">Step</button>
+            </div>
           </div>
-        </div>
-        <ol id="stepper" class="stepper" aria-label="Six steps: click one to open its technical view"></ol>
-      </section>
+          <ol id="stepper" class="stepper" aria-label="Six steps: click one to open its technical view"></ol>
+        </section>
 
-      <div id="history-strip" class="history-strip" hidden>
-        <span class="history-strip__label">Your runs</span>
-        <ol id="history" class="history" aria-label="Run history: click to restore a previous result"></ol>
+        <div id="history-strip" class="history-strip" hidden>
+          <span class="history-strip__label">Your runs</span>
+          <ol id="history" class="history" aria-label="Run history: click to restore a previous result"></ol>
+        </div>
+
+        <section id="inspector" class="inspector panel" aria-labelledby="inspector-title">
+          <div class="panel__head">
+            <h2 id="inspector-title" class="panel__title">Under the hood <span class="muted">· Technical proof &amp; audit</span></h2>
+            <p class="panel__hint">Every artifact comes from the Python backend and can be replayed from the audit JSON.</p>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Technical views">
+            <button class="tab" role="tab" id="tab-logic" aria-controls="panel-logic" aria-selected="true" tabindex="0">Logic &amp; Proofs <span class="tab__count" data-count="logic"></span></button>
+            <button class="tab" role="tab" id="tab-temporal" aria-controls="panel-temporal" aria-selected="false" tabindex="-1">Temporal SLA <span class="tab__count" data-count="temporal"></span></button>
+            <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">Tool Plan <span class="tab__count" data-count="plan"></span></button>
+            <button class="tab" role="tab" id="tab-retrieval" aria-controls="panel-retrieval" aria-selected="false" tabindex="-1">Retrieval &amp; Cost <span class="tab__count" data-count="retrieval"></span></button>
+            <button class="tab" role="tab" id="tab-trace" aria-controls="panel-trace" aria-selected="false" tabindex="-1">Trace &amp; Export <span class="tab__count" data-count="trace"></span></button>
+          </div>
+          <div class="tabpanel" role="tabpanel" id="panel-logic" aria-labelledby="tab-logic" tabindex="0"></div>
+          <div class="tabpanel" role="tabpanel" id="panel-temporal" aria-labelledby="tab-temporal" tabindex="0" hidden></div>
+          <div class="tabpanel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" tabindex="0" hidden></div>
+          <div class="tabpanel" role="tabpanel" id="panel-retrieval" aria-labelledby="tab-retrieval" tabindex="0" hidden></div>
+          <div class="tabpanel" role="tabpanel" id="panel-trace" aria-labelledby="tab-trace" tabindex="0" hidden></div>
+        </section>
+
+        <p class="disclaimer">
+          Offline demo mode simulates realistic LLM extraction and pure-LLM failure modes at zero API cost.
+          Connect any OpenAI-compatible endpoint via <code>LLM_PROVIDER=openai_compatible</code>.
+        </p>
       </div>
-
-      <section id="inspector" class="inspector panel" aria-labelledby="inspector-title">
-        <div class="panel__head">
-          <h2 id="inspector-title" class="panel__title">Under the hood <span class="muted">· Technical proof &amp; audit</span></h2>
-          <p class="panel__hint">For engineers: every artifact comes from the Python backend and can be replayed from the audit JSON.</p>
-        </div>
-        <div class="tabs" role="tablist" aria-label="Technical views">
-          <button class="tab" role="tab" id="tab-logic" aria-controls="panel-logic" aria-selected="true" tabindex="0">Logic &amp; Proofs <span class="tab__count" data-count="logic"></span></button>
-          <button class="tab" role="tab" id="tab-temporal" aria-controls="panel-temporal" aria-selected="false" tabindex="-1">Temporal SLA <span class="tab__count" data-count="temporal"></span></button>
-          <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">Tool Plan <span class="tab__count" data-count="plan"></span></button>
-          <button class="tab" role="tab" id="tab-retrieval" aria-controls="panel-retrieval" aria-selected="false" tabindex="-1">Retrieval &amp; Cost <span class="tab__count" data-count="retrieval"></span></button>
-          <button class="tab" role="tab" id="tab-trace" aria-controls="panel-trace" aria-selected="false" tabindex="-1">Trace &amp; Export <span class="tab__count" data-count="trace"></span></button>
-        </div>
-        <div class="tabpanel" role="tabpanel" id="panel-logic" aria-labelledby="tab-logic" tabindex="0"></div>
-        <div class="tabpanel" role="tabpanel" id="panel-temporal" aria-labelledby="tab-temporal" tabindex="0" hidden></div>
-        <div class="tabpanel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" tabindex="0" hidden></div>
-        <div class="tabpanel" role="tabpanel" id="panel-retrieval" aria-labelledby="tab-retrieval" tabindex="0" hidden></div>
-        <div class="tabpanel" role="tabpanel" id="panel-trace" aria-labelledby="tab-trace" tabindex="0" hidden></div>
-      </section>
-
-      <p class="disclaimer">
-        Offline demo mode simulates realistic LLM extraction and pure-LLM failure modes at zero API cost.
-        Connect any OpenAI-compatible endpoint via <code>LLM_PROVIDER=openai_compatible</code>.
-      </p>
     </section>
   </main>
 
   <footer class="footer">
     <div class="container footer__inner">
-      <span>MIT licensed · runs fully offline · no external fonts, scripts or CDNs</span>
       <span class="footer__note">All scenarios, policies and carriers are fictional and illustrative · not legal or compliance advice</span>
-      <a class="navlink" href="docs" target="_blank" rel="noopener">API reference</a>
+      <span class="footer__links">
+        <a class="navlink" href="docs" target="_blank" rel="noopener">OpenAPI</a>
+        <button id="footer-palette" class="navlink" type="button" aria-haspopup="dialog" aria-controls="palette"><kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> commands</button>
+        <span class="muted">MIT · runs fully offline</span>
+      </span>
     </div>
   </footer>
 
-  <div id="help" class="modal" hidden>
-    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
-      <div class="modal__head">
-        <h2 id="help-title" class="modal__title">How it works, in 15 seconds</h2>
-        <button id="help-close" class="btn btn--ghost btn--small" type="button" aria-label="Close">Esc</button>
+  <div id="tour" class="tour" hidden>
+    <div id="tour-spot" class="tour__spot" aria-hidden="true"></div>
+    <div id="tour-card" class="tour__card" role="dialog" aria-modal="false" aria-labelledby="tour-text">
+      <p id="tour-count" class="tour__count"></p>
+      <p id="tour-text" class="tour__text"></p>
+      <div class="tour__actions">
+        <button id="tour-skip" class="btn btn--ghost btn--small" type="button">Skip</button>
+        <button id="tour-next" class="btn btn--primary btn--small" type="button">Next →</button>
       </div>
-      <ol class="howto">
-        <li class="howto__step">
-          <span class="howto__num" aria-hidden="true">1</span>
-          <div><h3>Why normal LLMs fail</h3>
-            <p>They guess from text. They miss multi-step rules, overlapping schedules, and call tools in unsafe orders.</p></div>
-        </li>
-        <li class="howto__step">
-          <span class="howto__num" aria-hidden="true">2</span>
-          <div><h3>How this system fixes it</h3>
-            <p>The LLM only extracts structured facts. Deterministic logic, time and planning engines check every rule, time window and tool order before anything runs.</p></div>
-        </li>
-        <li class="howto__step">
-          <span class="howto__num" aria-hidden="true">3</span>
-          <div><h3>Try it yourself</h3>
-            <p>Pick any of the 6 scenarios, then click a <strong>Try changing it</strong> button and watch the verdict flip live.</p></div>
-        </li>
-      </ol>
-      <div class="modal__foot"><button id="help-go" class="btn btn--primary" type="button">Got it</button></div>
     </div>
   </div>
 
@@ -197,7 +202,7 @@
       <h2 id="palette-title" class="visually-hidden">Command palette</h2>
       <input id="palette-input" class="palette__input" type="text" role="combobox" aria-expanded="true"
         aria-controls="palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
-        placeholder="Jump to a scenario, what-if edit, technical view or action…">
+        placeholder="Jump to a scenario, switch, view or action…">
       <ul id="palette-list" class="palette__list" role="listbox" aria-label="Commands"></ul>
       <div class="palette__foot"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Enter</kbd> run · <kbd>Esc</kbd> close</div>
     </div>
