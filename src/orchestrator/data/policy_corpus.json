@@ -1,0 +1,174 @@
+{
+  "documents": [
+    {
+      "doc_id": "P01",
+      "lang": "de",
+      "title": "Kühlkettenrichtlinie für Arzneimittel und Impfstoffe",
+      "text": "Temperaturgeführte Arzneimittel, insbesondere Impfstoffe und Biologika, sind durchgehend bei 2 bis 8 °C zu transportieren. Jede Sendung mit Kühlware benötigt ein lückenloses Temperaturprotokoll vom Abgangslager bis zur Anlieferung. Der Transport darf ausschließlich durch einen GDP-zertifizierten Spediteur erfolgen. Abweichungen über 30 Minuten sind als Kühlkettenbruch zu melden und lösen eine Qualitätsprüfung aus. Ohne gültiges Temperaturprotokoll ist keine Freigabe der Ware zulässig."
+    },
+    {
+      "doc_id": "P02",
+      "lang": "en",
+      "title": "Cold-Chain Monitoring Agreement (Kühlkettenüberwachungsvertrag)",
+      "text": "Under this cold-chain monitoring agreement the carrier provides live telemetry from calibrated temperature sensors in every trailer. Continuous telemetry with tamper-proof storage is accepted as a full substitute for a manual temperature log. Sensor readings are transmitted every five minutes. If telemetry is interrupted for more than 15 minutes the carrier must notify the shipper and the shipment falls back to manual logging. The agreement covers refrigerated pharmaceutical and chilled food consignments."
+    },
+    {
+      "doc_id": "P03",
+      "lang": "de",
+      "title": "Zollabfertigungsrichtlinie für Drittlandsendungen",
+      "text": "Sendungen aus der EU in Drittländer wie die Schweiz, das Vereinigte Königreich, Norwegen oder die Türkei erfordern eine elektronische Ausfuhranmeldung. Umgekehrt benötigen Einfuhren aus Drittländern eine Zollanmeldung vor Grenzübertritt. Die Zollabfertigungsfrist beträgt 48 Stunden vor geplanter Abholung. Fehlt die Zollanmeldung, wird die Sendung an der Grenze zurückgehalten. Innergemeinschaftliche Lieferungen zwischen EU-Mitgliedstaaten sind von der Ausfuhranmeldung befreit."
+    },
+    {
+      "doc_id": "P04",
+      "lang": "en",
+      "title": "Customs Hold Resolution SOP",
+      "text": "When a shipment is placed on customs hold, operations must fetch the complete customs documents, file a clearance request and wait for release before dispatch. Customs holds typically result from missing commercial invoices or inconsistent customs values. The hold is released only after the customs authority confirms clearance. Dispatch while a hold is active is prohibited and constitutes a compliance violation. Escalate to the compliance officer if clearance is not obtained within 24 hours."
+    },
+    {
+      "doc_id": "P05",
+      "lang": "de",
+      "title": "Gefahrguttransport nach ADR",
+      "text": "Gefahrgut im Straßenverkehr darf nur von Spediteuren mit gültiger ADR-Zertifizierung befördert werden. Dazu zählen insbesondere entzündbare Flüssigkeiten, Gase sowie Lithiumbatterien der Klassen UN3480 und UN3481. Fahrzeuge sind mit orangefarbenen Warntafeln zu kennzeichnen. Das Beförderungspapier mit UN-Nummer, Klasse und Verpackungsgruppe muss mitgeführt werden. Der Gefahrguttransport ohne ADR-Nachweis des Spediteurs ist unzulässig."
+    },
+    {
+      "doc_id": "P06",
+      "lang": "en",
+      "title": "Lithium Battery Shipping Policy",
+      "text": "Lithium-ion batteries shipped standalone (UN3480) or packed with equipment (UN3481) are dangerous goods. Road transport requires an ADR-certified carrier, state-of-charge limits for air legs and approved packaging. Damaged or recalled batteries are forbidden on passenger aircraft. Battery shipments must be declared to the warehouse before arrival so the dock team can prepare fire-safe storage."
+    },
+    {
+      "doc_id": "P07",
+      "lang": "de",
+      "title": "Finanzfreigabe nach dem Vier-Augen-Prinzip",
+      "text": "Rechnungen, Gutschriften und Frachtaufträge mit einem Betrag ab 10.000 EUR unterliegen dem Vier-Augen-Prinzip. Erforderlich ist eine Freigabe durch die Finanzabteilung und zusätzlich durch Compliance. Eine beantragte, aber noch nicht erteilte Freigabe gilt nicht als Freigabe. Unterhalb des Schwellenwerts genügt die Freigabe durch die zuständige Teamleitung. Verstöße werden im internen Kontrollsystem dokumentiert."
+    },
+    {
+      "doc_id": "P08",
+      "lang": "en",
+      "title": "Credit Note and Invoice Correction Procedure",
+      "text": "A credit note may only be posted while the original invoice is still open; posting the credit note closes the invoice. Correcting an invoice locks the customs value of the related declaration. Because releasing a customs hold requires an editable customs value, the hold must be released before the invoice is corrected, and the credit note must be posted after the correction. Violating this order leaves either the hold or the credit note unresolved."
+    },
+    {
+      "doc_id": "P09",
+      "lang": "de",
+      "title": "Datenschutzrichtlinie für Sendungsverfolgung",
+      "text": "Tracking-Daten enthalten personenbezogene Daten der Empfänger wie Name, Lieferadresse und Telefonnummer. Gemäß DSGVO dürfen diese Daten nur in Rechenzentren innerhalb der Europäischen Union gespeichert und verarbeitet werden. Eine Speicherung in Drittländern ohne Angemessenheitsbeschluss ist untersagt. Die Datenspeicherung in Frankfurt oder Irland erfüllt die Anforderung an die EU-Datenresidenz."
+    },
+    {
+      "doc_id": "P10",
+      "lang": "en",
+      "title": "GDPR Data Residency for Consignee Data",
+      "text": "Consignee personal data processed by the shipment tracking platform must be hosted in the EU. Hosting in the United States or Singapore is not permitted for this data category. Vendors must disclose their hosting region in the data processing agreement. A transfer impact assessment does not replace the residency requirement for tracking data."
+    },
+    {
+      "doc_id": "P11",
+      "lang": "de",
+      "title": "Lieferkettensorgfaltspflichten (Lieferkettenrichtlinie)",
+      "text": "Unternehmen müssen Risiken für Menschenrechte und Umwelt in ihrer Lieferkette identifizieren und bewerten. Die Lieferkettenrichtlinie verlangt eine jährliche Risikoanalyse direkter Lieferanten, ein Beschwerdeverfahren und einen öffentlichen Bericht. Bei substantiierten Hinweisen sind auch mittelbare Lieferanten zu prüfen. Präventionsmaßnahmen sind vertraglich mit dem Spediteur zu vereinbaren."
+    },
+    {
+      "doc_id": "P12",
+      "lang": "en",
+      "title": "Delivery SLA and Late Delivery Penalties",
+      "text": "Deliveries must arrive within the agreed delivery window. A late delivery triggers a contractual penalty of 0.5 % of the order value per started hour, capped at 5 %. Early arrival outside the window is treated as a slot violation but is not penalised. The penalty clause does not apply when the delay is caused by customs inspection initiated by the authorities."
+    },
+    {
+      "doc_id": "P13",
+      "lang": "de",
+      "title": "Lieferfenster und Rampenslots",
+      "text": "Die Entladung muss vollständig innerhalb des gebuchten Rampenslots stattfinden. Der Rampenslot selbst muss im vereinbarten Lieferfenster liegen. Die Zollinspektion ist vor der Entladung abzuschließen. Überschneidet sich die Zollinspektion mit dem Rampenslot, ist der Slot neu zu buchen. Rampenslots werden vom Lager mindestens zwei Stunden vor Anlieferung bestätigt."
+    },
+    {
+      "doc_id": "P14",
+      "lang": "de",
+      "title": "Haftungsausschlussklausel und Haftung bei Kühlkettenbruch",
+      "text": "Die Haftungsausschlussklausel befreit den Spediteur bei höherer Gewalt, behördlichen Maßnahmen und Streik von der Haftung. Bei einem nachweisbaren Kühlkettenbruch durch Verschulden des Spediteurs haftet dieser bis zum vereinbarten Höchstbetrag. Verspätete Anlieferung allein begründet keinen Haftungsfall, sofern die Ware unbeschädigt bleibt."
+    },
+    {
+      "doc_id": "P15",
+      "lang": "en",
+      "title": "Backup Carrier and Rerouting Playbook",
+      "text": "If the primary carrier cannot meet the delivery window, operations reserve a backup carrier from the approved pool. For cold-chain shipments the backup carrier must be GDP-certified and the trailer sensor must be validated before loading. Rerouting requires a new dock slot at the destination warehouse and a notification to the warehouse team. Choose the cheapest backup carrier that satisfies certification and latency constraints."
+    },
+    {
+      "doc_id": "P16",
+      "lang": "en",
+      "title": "Sensor Firmware Update Policy",
+      "text": "Applying a firmware update to a temperature sensor invalidates its calibration record. After every firmware update the sensor must be validated again before it may be used for a cold-chain shipment. Firmware updates during an active transport are not permitted. Validation results are stored in the cold-chain monitoring system."
+    },
+    {
+      "doc_id": "P17",
+      "lang": "de",
+      "title": "Exportkontrolle für Dual-Use-Güter",
+      "text": "Güter mit doppeltem Verwendungszweck (Dual-Use) dürfen nur mit einer Ausfuhrgenehmigung in Drittländer exportiert werden. Die Genehmigung ist vor der Ausfuhranmeldung zu beantragen. Innerhalb der EU ist für die meisten Dual-Use-Güter keine Genehmigung erforderlich. Verstöße gegen die Exportkontrolle sind straf- und bußgeldbewehrt."
+    },
+    {
+      "doc_id": "P18",
+      "lang": "en",
+      "title": "Dock Slot Locking and Warehouse Notification",
+      "text": "A dock slot must be locked for the specific shipment before the warehouse is notified. Each dock can be locked by only one shipment at a time; the lock is released when the shipment is dispatched. The warehouse notification includes carrier, dock and estimated arrival so that unloading staff can be scheduled."
+    },
+    {
+      "doc_id": "P19",
+      "lang": "de",
+      "title": "Eskalation an den Compliance-Beauftragten",
+      "text": "Kann eine Compliance-Anforderung nicht automatisiert nachgewiesen werden, ist der Vorgang an den Compliance-Beauftragten zu eskalieren. Die Eskalation enthält die fehlenden Nachweise, die betroffene Regel und einen Vorschlag zur Behebung. Bis zur Entscheidung dürfen keine irreversiblen Aktionen wie Versand oder Buchung ausgeführt werden."
+    },
+    {
+      "doc_id": "P20",
+      "lang": "de",
+      "title": "Zollinspektion bei unbekanntem Zollstatus",
+      "text": "Ist der Zollstatus einer Sendung unbekannt, muss vor dem Versand eine Statusabfrage beim Zoll erfolgen. Wird eine Zollsperre festgestellt, sind die Zollunterlagen zu beschaffen und die Abfertigung zu beantragen. Ohne festgestellte Sperre kann die Sendung nach der Statusabfrage direkt versendet werden."
+    },
+    {
+      "doc_id": "P21",
+      "lang": "en",
+      "title": "Cargo Insurance Coverage",
+      "text": "Cargo insurance covers loss and damage during transport up to the insured sum. Temperature excursions are covered only if a continuous temperature record proves the excursion occurred in transit. Insurance coverage (Versicherungsdeckung) for cold-chain breaks requires notification within 24 hours."
+    },
+    {
+      "doc_id": "P22",
+      "lang": "de",
+      "title": "Tiefkühl- und Frischelebensmittel",
+      "text": "Gekühlte und tiefgekühlte Lebensmittel sind temperaturgeführt zu transportieren. Ein Temperaturprotokoll ist für jede Sendung zu führen und auf Verlangen der Lebensmittelüberwachung vorzulegen. Eine GDP-Zertifizierung des Spediteurs ist für Lebensmittel nicht erforderlich."
+    },
+    {
+      "doc_id": "P23",
+      "lang": "en",
+      "title": "Carrier Certification Registry",
+      "text": "The carrier registry records each carrier's GDP certificate for pharmaceutical transport, ADR certificate for dangerous goods and live telemetry capability. Certificates are verified quarterly. A carrier without a valid certificate entry may not be assigned to shipments that require the certification."
+    },
+    {
+      "doc_id": "P24",
+      "lang": "de",
+      "title": "Rechnungskorrektur und Zollwert",
+      "text": "Eine Rechnungskorrektur ändert den Zollwert der zugehörigen Anmeldung und sperrt ihn anschließend gegen weitere Änderungen. Eine Gutschrift setzt eine offene Rechnung voraus und schließt diese. Zollsperren, die eine Änderung des Zollwerts erfordern, sind daher vor der Rechnungskorrektur aufzulösen."
+    }
+  ],
+  "validation": [
+    {"query": "Zollabfertigungsfrist für Sendungen in die Schweiz", "relevant": ["P03"]},
+    {"query": "customs hold release procedure", "relevant": ["P04", "P20"]},
+    {"query": "Kühlkettenüberwachungsvertrag Telemetrie", "relevant": ["P02", "P01"]},
+    {"query": "temperature log requirements for vaccines", "relevant": ["P01", "P02"]},
+    {"query": "Gefahrguttransport Zertifizierung Spediteur", "relevant": ["P05", "P23"]},
+    {"query": "lithium batteries UN3480 road transport", "relevant": ["P06", "P05"]},
+    {"query": "Vier-Augen-Prinzip Rechnungsbetrag Schwellenwert", "relevant": ["P07"]},
+    {"query": "dual approval threshold finance compliance", "relevant": ["P07"]},
+    {"query": "Gutschrift nach Rechnungskorrektur", "relevant": ["P08", "P24"]},
+    {"query": "where may consignee personal data be hosted", "relevant": ["P10", "P09"]},
+    {"query": "Datenspeicherung außerhalb der EU", "relevant": ["P09", "P10"]},
+    {"query": "Lieferkettenrichtlinie Sorgfaltspflichten Lieferanten", "relevant": ["P11"]},
+    {"query": "late delivery penalty clause", "relevant": ["P12", "P14"]},
+    {"query": "Haftungsausschlussklausel höhere Gewalt", "relevant": ["P14"]},
+    {"query": "Entladung innerhalb Rampenslot", "relevant": ["P13", "P18"]},
+    {"query": "backup carrier reroute cold chain shipment", "relevant": ["P15"]},
+    {"query": "firmware update sensor calibration", "relevant": ["P16"]},
+    {"query": "Ausfuhrgenehmigung Dual-Use Güter", "relevant": ["P17"]},
+    {"query": "escalate to compliance officer", "relevant": ["P19"]},
+    {"query": "frozen food temperature documentation", "relevant": ["P22"]},
+    {"query": "Versicherungsdeckung Kühlkettenbruch", "relevant": ["P21", "P14"]},
+    {"query": "carrier GDP certificate registry", "relevant": ["P23"]},
+    {"query": "Zollwert Rechnung ändern", "relevant": ["P24", "P08"]},
+    {"query": "dock slot reservation warehouse notification", "relevant": ["P18", "P13"]}
+  ]
+}

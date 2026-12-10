@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neuro-Symbolic LLM Orchestrator · DACH Logistics &amp; SLA Compliance Console</title>
+  <meta name="description" content="Pure LLM vs. neuro-symbolic orchestration on DACH logistics cases: Horn-logic proofs, Allen interval algebra, HTN/POP/A* planning, RL routing and behavior-tree audit traces.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111827'/%3E%3Cpath d='M9 22V10l7 8 7-8v12' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="static/styles.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("nso-theme");
+        var dark = saved === "dark";
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
+    })();
+  </script>
+  <script type="module" src="static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to console</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">N</span>
+        <div>
+          <h1 class="brand__title">Neuro-Symbolic LLM Orchestrator</h1>
+          <p class="brand__subtitle">DACH Logistics &amp; SLA Compliance Console</p>
+        </div>
+      </div>
+      <nav class="topbar__nav" aria-label="Quick links">
+        <a class="navlink" href="docs" target="_blank" rel="noopener">OpenAPI /docs</a>
+        <a class="navlink" href="https://github.com/saberfazliahmadi/neurosymbolic-llm-orchestrator" target="_blank" rel="noopener">GitHub Repo</a>
+        <span id="mode-pill" class="pill pill--neutral" role="status" aria-live="polite" title="LLM backend reported by /health">Checking backend…</span>
+        <button id="theme-toggle" class="btn btn--ghost btn--icon" type="button" aria-label="Switch to dark mode">
+          <span class="theme-icon" aria-hidden="true"></span><span class="theme-label">Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="workspace" class="container">
+    <section class="intro" aria-labelledby="intro-title">
+      <h2 id="intro-title" class="intro__lead">
+        The LLM extracts structure from German/English requests. Deterministic symbolic engines verify
+        compliance, temporal SLAs, and tool ordering before any action executes.
+      </h2>
+      <ol class="steps">
+        <li class="step"><span class="step__num">1</span><span>Pick a DACH scenario (or type your own)</span></li>
+        <li class="step"><span class="step__num">2</span><span>Compare Pure LLM vs. Neuro-Symbolic</span></li>
+        <li class="step"><span class="step__num">3</span><span>Audit Proof Tree, Timeline &amp; Tool DAG</span></li>
+      </ol>
+    </section>
+
+    <section class="panel" aria-labelledby="scenario-title">
+      <div class="panel__head">
+        <h2 id="scenario-title" class="panel__title">Curated DACH scenarios</h2>
+        <p class="panel__hint">One click fills the request and runs the comparison.</p>
+      </div>
+      <div id="scenario-grid" class="scenario-grid" aria-busy="true">
+        <div class="scenario-card scenario-card--skeleton" aria-hidden="true"></div>
+        <div class="scenario-card scenario-card--skeleton" aria-hidden="true"></div>
+        <div class="scenario-card scenario-card--skeleton" aria-hidden="true"></div>
+        <div class="scenario-card scenario-card--skeleton" aria-hidden="true"></div>
+        <div class="scenario-card scenario-card--skeleton" aria-hidden="true"></div>
+        <div class="scenario-card scenario-card--skeleton" aria-hidden="true"></div>
+      </div>
+
+      <form id="query-form" class="query-form" novalidate>
+        <label for="query" class="query-form__label">Request (Deutsch or English)</label>
+        <textarea id="query" name="query" rows="4" minlength="5" maxlength="8000" spellcheck="false"
+          placeholder="z. B. Sendung SH-1042 mit Impfstoffen von Hamburg nach Zürich umleiten …"></textarea>
+        <div class="query-form__actions">
+          <button id="run-btn" class="btn btn--primary" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn__label">Run Orchestration &amp; Compare</span>
+          </button>
+          <button id="clear-btn" class="btn btn--ghost" type="button">Clear</button>
+          <span class="kbd-hint"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></span>
+        </div>
+      </form>
+    </section>
+
+    <div id="error-banner" class="banner banner--error" role="alert" hidden></div>
+
+    <section id="results" class="results" aria-live="polite" aria-busy="false" hidden>
+      <h2 class="visually-hidden">Results</h2>
+
+      <div class="compare">
+        <article class="compare-card compare-card--baseline" aria-labelledby="baseline-title">
+          <header class="compare-card__head">
+            <h3 id="baseline-title">Pure LLM Baseline <span class="muted">(frontier-only)</span></h3>
+            <span id="baseline-verdict" class="badge"></span>
+          </header>
+          <div id="baseline-body" class="compare-card__body"></div>
+        </article>
+        <div class="compare__vs" aria-hidden="true">vs.</div>
+        <article class="compare-card compare-card--hybrid" aria-labelledby="hybrid-title">
+          <header class="compare-card__head">
+            <h3 id="hybrid-title">Neuro-Symbolic Orchestrator</h3>
+            <span id="hybrid-outcome" class="badge"></span>
+          </header>
+          <div id="hybrid-body" class="compare-card__body"></div>
+        </article>
+      </div>
+      <p class="disclaimer">
+        Offline deterministic mode simulates realistic LLM extraction and pure-LLM failure modes with zero API cost.
+        Connect any OpenAI-compatible endpoint via <code>LLM_PROVIDER=openai_compatible</code>.
+      </p>
+
+      <div id="kpis" class="kpis"></div>
+
+      <section class="inspector panel" aria-labelledby="inspector-title">
+        <div class="panel__head">
+          <h2 id="inspector-title" class="panel__title">Technical inspector</h2>
+          <p class="panel__hint">Every artefact below is produced by the Python backend and replayable from the audit JSON.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Inspector views">
+          <button class="tab" role="tab" id="tab-logic" aria-controls="panel-logic" aria-selected="true" tabindex="0">Logic &amp; XAI <span class="tab__count" data-count="logic"></span></button>
+          <button class="tab" role="tab" id="tab-temporal" aria-controls="panel-temporal" aria-selected="false" tabindex="-1">Temporal SLA <span class="tab__count" data-count="temporal"></span></button>
+          <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">Tool Plan <span class="tab__count" data-count="plan"></span></button>
+          <button class="tab" role="tab" id="tab-retrieval" aria-controls="panel-retrieval" aria-selected="false" tabindex="-1">Retrieval &amp; IR <span class="tab__count" data-count="retrieval"></span></button>
+          <button class="tab" role="tab" id="tab-trace" aria-controls="panel-trace" aria-selected="false" tabindex="-1">BT Trace &amp; Audit JSON <span class="tab__count" data-count="trace"></span></button>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="panel-logic" aria-labelledby="tab-logic" tabindex="0"></div>
+        <div class="tabpanel" role="tabpanel" id="panel-temporal" aria-labelledby="tab-temporal" tabindex="0" hidden></div>
+        <div class="tabpanel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" tabindex="0" hidden></div>
+        <div class="tabpanel" role="tabpanel" id="panel-retrieval" aria-labelledby="tab-retrieval" tabindex="0" hidden></div>
+        <div class="tabpanel" role="tabpanel" id="panel-trace" aria-labelledby="tab-trace" tabindex="0" hidden></div>
+      </section>
+    </section>
+
+    <section id="empty-state" class="empty-state">
+      <p>Select a scenario above, or write a request and press <strong>Run Orchestration &amp; Compare</strong>.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>MIT licensed · runs fully offline · no external fonts, scripts or CDNs</span>
+      <span class="footer__note">All scenarios, policies and carriers are fictional and illustrative · not legal or compliance advice</span>
+      <a class="navlink" href="docs" target="_blank" rel="noopener">API reference</a>
+    </div>
+  </footer>
+</body>
+</html>

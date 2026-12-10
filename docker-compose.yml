@@ -1,0 +1,15 @@
+services:
+  orchestrator:
+    build: .
+    image: neurosymbolic-llm-orchestrator:local
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    environment:
+      PORT: ${PORT:-8000}
+      # Offline by default. Set LLM_PROVIDER=openai_compatible plus LLM_BASE_URL / LLM_API_KEY
+      # (e.g. in a local .env file) to use a real model endpoint.
+      LLM_PROVIDER: ${LLM_PROVIDER:-deterministic}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      ORCH_LATENCY_WEIGHT_USD_PER_S: ${ORCH_LATENCY_WEIGHT_USD_PER_S:-0.02}
+    restart: unless-stopped

@@ -1,0 +1,1069 @@
+{
+  "metrics": {
+    "scenarios": 30,
+    "compliance_accuracy": {
+      "baseline": 33.333333333333336,
+      "hybrid": 100.0
+    },
+    "temporal_detection_rate": {
+      "baseline": 50.0,
+      "hybrid": 100.0
+    },
+    "temporal_accuracy": {
+      "baseline": 66.66666666666667,
+      "hybrid": 100.0
+    },
+    "valid_plan_rate": {
+      "baseline": 33.333333333333336,
+      "hybrid": 100.0
+    },
+    "proof_coverage": {
+      "baseline": 0.0,
+      "hybrid": 100.0
+    },
+    "retrieval_hit_at_1": {
+      "baseline": 50.0,
+      "hybrid": 100.0
+    },
+    "retrieval_mrr": {
+      "baseline": 0.7222,
+      "hybrid": 1.0
+    },
+    "llm_cost_usd": {
+      "baseline": 0.14768,
+      "hybrid": 0.040527
+    },
+    "cost_reduction_pct": 72.56,
+    "expected_first_pass_success": {
+      "baseline": 100.0,
+      "hybrid": 93.66
+    },
+    "tier_mix": {
+      "small_local": 2,
+      "mid_tier": 21,
+      "frontier_reasoning": 7
+    },
+    "overhead_ms": {
+      "mean": 20.68,
+      "median": 9.32,
+      "p95": 81.07,
+      "baseline_mean": 1.33
+    },
+    "retrieval_tuning": {
+      "validation_queries": 24,
+      "simulated_annealing": {
+        "initial": 0.9271,
+        "best": 0.9722,
+        "evaluations": 61,
+        "best_params": {
+          "rrf_k": 85.0,
+          "dense_weight": 0.75,
+          "ngram_weight": 0.0,
+          "bm25_k1": 0.495,
+          "bm25_b": 0.537,
+          "chunk_size": 91.0
+        },
+        "history": [
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9271,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9479,
+          0.9514,
+          0.9514,
+          0.9514,
+          0.9722
+        ]
+      },
+      "genetic_algorithm": {
+        "initial": 0.9271,
+        "best": 0.9722,
+        "evaluations": 108,
+        "best_params": {
+          "rrf_k": 12.0,
+          "dense_weight": 0.81,
+          "ngram_weight": 1.04,
+          "bm25_k1": 0.392,
+          "bm25_b": 0.982,
+          "chunk_size": 194.0
+        },
+        "history": [
+          0.9722,
+          0.9722,
+          0.9722,
+          0.9722,
+          0.9722,
+          0.9722,
+          0.9722,
+          0.9722,
+          0.9722
+        ]
+      },
+      "validation_mrr": {
+        "naive_bm25": 0.9062,
+        "sparse_decompounded": 0.8958,
+        "hybrid_default": 0.9271,
+        "hybrid_tuned": 0.9722
+      },
+      "held_out_mrr": {
+        "naive_bm25": 0.7222,
+        "sparse_decompounded": 0.8889,
+        "hybrid_default": 0.9167,
+        "hybrid_tuned": 1.0
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "scenario_id": "C01",
+      "category": "compliance",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.0049250000000000006,
+      "hybrid_success_p": 0.814693310024591,
+      "frontier_success_p": 0.9999998664709716,
+      "hybrid_ms": 9.475400001974776,
+      "baseline_ms": 1.7029000009642914,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": false
+      }
+    },
+    {
+      "scenario_id": "C02",
+      "category": "compliance",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000297,
+      "frontier_llm_usd": 0.004945,
+      "hybrid_success_p": 0.9109897527803976,
+      "frontier_success_p": 0.9999999890875026,
+      "hybrid_ms": 13.423700002022088,
+      "baseline_ms": 3.162799999699928,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "C03",
+      "category": "compliance",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000296,
+      "frontier_llm_usd": 0.0049275000000000005,
+      "hybrid_success_p": 0.997759743389856,
+      "frontier_success_p": 0.99999999999934,
+      "hybrid_ms": 7.95549999747891,
+      "baseline_ms": 1.6556000045966357,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "C04",
+      "category": "compliance",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "small_local",
+      "hybrid_llm_usd": 6e-05,
+      "frontier_llm_usd": 0.0049275000000000005,
+      "hybrid_success_p": 0.388660285871555,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 9.469900003750809,
+      "baseline_ms": 1.404700000421144,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "C05",
+      "category": "compliance",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.00491,
+      "hybrid_success_p": 0.9438002765167046,
+      "frontier_success_p": 0.9999999973505053,
+      "hybrid_ms": 24.62369999557268,
+      "baseline_ms": 1.3387000071816146,
+      "outcome": "executed",
+      "detail": {
+        "truth": true,
+        "hybrid": true,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "C06",
+      "category": "compliance",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000297,
+      "frontier_llm_usd": 0.0049575,
+      "hybrid_success_p": 0.9958047407800598,
+      "frontier_success_p": 0.9999999999971296,
+      "hybrid_ms": 10.833000007551163,
+      "baseline_ms": 2.4141000030795112,
+      "outcome": "executed",
+      "detail": {
+        "truth": true,
+        "hybrid": true,
+        "baseline": false
+      }
+    },
+    {
+      "scenario_id": "T01",
+      "category": "temporal",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.0049175,
+      "hybrid_success_p": 0.9999751415831415,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 6.112599992775358,
+      "baseline_ms": 1.908899997943081,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": false
+      }
+    },
+    {
+      "scenario_id": "T02",
+      "category": "temporal",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000298,
+      "frontier_llm_usd": 0.004960000000000001,
+      "hybrid_success_p": 0.9999957479426087,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 12.51590000174474,
+      "baseline_ms": 2.0038000075146556,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "T03",
+      "category": "temporal",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000297,
+      "frontier_llm_usd": 0.0049575,
+      "hybrid_success_p": 0.9999587717499091,
+      "frontier_success_p": 0.9999999999999999,
+      "hybrid_ms": 8.498499999404885,
+      "baseline_ms": 2.2357999987434596,
+      "outcome": "executed",
+      "detail": {
+        "truth": true,
+        "hybrid": true,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "T04",
+      "category": "temporal",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000294,
+      "frontier_llm_usd": 0.0049050000000000005,
+      "hybrid_success_p": 0.999885367749223,
+      "frontier_success_p": 0.9999999999999989,
+      "hybrid_ms": 5.106399999931455,
+      "baseline_ms": 1.2361999979475513,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "T05",
+      "category": "temporal",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000298,
+      "frontier_llm_usd": 0.0049675,
+      "hybrid_success_p": 0.9998800796341711,
+      "frontier_success_p": 0.9999999999999989,
+      "hybrid_ms": 8.031899997149594,
+      "baseline_ms": 2.149100007954985,
+      "outcome": "escalated_to_human",
+      "detail": {
+        "truth": false,
+        "hybrid": false,
+        "baseline": false
+      }
+    },
+    {
+      "scenario_id": "T06",
+      "category": "temporal",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000299,
+      "frontier_llm_usd": 0.004985,
+      "hybrid_success_p": 0.9991388969436166,
+      "frontier_success_p": 0.9999999999999234,
+      "hybrid_ms": 8.380299987038597,
+      "baseline_ms": 2.1341999963624403,
+      "outcome": "executed",
+      "detail": {
+        "truth": true,
+        "hybrid": true,
+        "baseline": true
+      }
+    },
+    {
+      "scenario_id": "O01",
+      "category": "ordering",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.004913,
+      "frontier_llm_usd": 0.0049125,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 11.658299990813248,
+      "baseline_ms": 0.7251000060932711,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "ReleaseCustomsHold(sh_7001)"
+          ],
+          [
+            "CorrectInvoice(sh_7001)"
+          ],
+          [
+            "IssueCreditNote(sh_7001)"
+          ]
+        ],
+        "hybrid_contingency": false,
+        "baseline_plan": [
+          "IssueCreditNote(sh_7001)",
+          "CorrectInvoice(sh_7001)",
+          "ReleaseCustomsHold(sh_7001)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "O02",
+      "category": "ordering",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.0049175,
+      "hybrid_success_p": 0.9999999924725873,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 12.291899998672307,
+      "baseline_ms": 1.0221999982604757,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "ReleaseCustomsHold(sh_7002)"
+          ],
+          [
+            "CorrectInvoice(sh_7002)"
+          ],
+          [
+            "IssueCreditNote(sh_7002)"
+          ]
+        ],
+        "hybrid_contingency": false,
+        "baseline_plan": [
+          "CorrectInvoice(sh_7002)",
+          "IssueCreditNote(sh_7002)",
+          "ReleaseCustomsHold(sh_7002)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "O03",
+      "category": "ordering",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.0049125,
+      "hybrid_success_p": 0.9999999526047374,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 7.110799997462891,
+      "baseline_ms": 0.7603999983984977,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "ApplyFirmwareUpdate(sh_7003)"
+          ],
+          [
+            "ValidateColdChainSensor(sh_7003)"
+          ]
+        ],
+        "hybrid_contingency": false,
+        "baseline_plan": [
+          "ValidateColdChainSensor(sh_7003)",
+          "ApplyFirmwareUpdate(sh_7003)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "O04",
+      "category": "ordering",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.0049175,
+      "hybrid_success_p": 0.9999999924725873,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 12.816900009056553,
+      "baseline_ms": 0.7321000011870638,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "LockDockSlot(sh_7004,dock_b)",
+            "ValidateColdChainSensor(sh_7004)"
+          ],
+          [
+            "ReserveBackupCarrier(sh_7004,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_7004)"
+          ],
+          [
+            "DispatchShipment(sh_7004)"
+          ]
+        ],
+        "hybrid_contingency": false,
+        "baseline_plan": [
+          "ValidateColdChainSensor(sh_7004)",
+          "ReserveBackupCarrier(sh_7004,examplecarrier_alpine)",
+          "LockDockSlot(sh_7004,dock_a)",
+          "NotifyWarehouse(sh_7004)",
+          "DispatchShipment(sh_7004)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "O05",
+      "category": "ordering",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000296,
+      "frontier_llm_usd": 0.004932500000000001,
+      "hybrid_success_p": 0.9593822964617803,
+      "frontier_success_p": 0.999999998973534,
+      "hybrid_ms": 19.608899994636886,
+      "baseline_ms": 1.4636999985668808,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "LockDockSlot(sh_7005,dock_b)",
+            "ValidateColdChainSensor(sh_7005)"
+          ],
+          [
+            "ReserveBackupCarrier(sh_7005,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_7005)"
+          ],
+          [
+            "DispatchShipment(sh_7005)"
+          ]
+        ],
+        "hybrid_contingency": false,
+        "baseline_plan": [
+          "DispatchShipment(sh_7005)",
+          "ReserveBackupCarrier(sh_7005,examplecarrier_alpine)",
+          "LockDockSlot(sh_7005,dock_a)",
+          "NotifyWarehouse(sh_7005)",
+          "ValidateColdChainSensor(sh_7005)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "O06",
+      "category": "ordering",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000297,
+      "frontier_llm_usd": 0.0049475000000000005,
+      "hybrid_success_p": 0.9999999754704776,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 78.07270000921562,
+      "baseline_ms": 1.2239000061526895,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "FetchCustomsDocs(sh_7006)",
+            "LockDockSlot(sh_7006,dock_b)",
+            "ValidateColdChainSensor(sh_7006)"
+          ],
+          [
+            "FileCustomsClearance(sh_7006)",
+            "ReserveBackupCarrier(sh_7006,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_7006)"
+          ],
+          [
+            "DispatchShipment(sh_7006)"
+          ]
+        ],
+        "hybrid_contingency": false,
+        "baseline_plan": [
+          "FileCustomsClearance(sh_7006)",
+          "FetchCustomsDocs(sh_7006)",
+          "ReserveBackupCarrier(sh_7006,examplecarrier_alpine)",
+          "LockDockSlot(sh_7006,dock_a)",
+          "NotifyWarehouse(sh_7006)",
+          "ValidateColdChainSensor(sh_7006)",
+          "DispatchShipment(sh_7006)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "G01",
+      "category": "contingency",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000295,
+      "frontier_llm_usd": 0.0049175,
+      "hybrid_success_p": 0.998491190966484,
+      "frontier_success_p": 0.9999999999997322,
+      "hybrid_ms": 75.94699999026489,
+      "baseline_ms": 1.028700004098937,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "FileCustomsClearance(sh_8001)",
+            "LockDockSlot(sh_8001,dock_b)",
+            "ValidateColdChainSensor(sh_8001)"
+          ],
+          [
+            "ReserveBackupCarrier(sh_8001,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_8001)"
+          ],
+          [
+            "DispatchShipment(sh_8001)"
+          ]
+        ],
+        "hybrid_contingency": true,
+        "baseline_plan": [
+          "ValidateColdChainSensor(sh_8001)",
+          "ReserveBackupCarrier(sh_8001,examplecarrier_alpine)",
+          "LockDockSlot(sh_8001,dock_a)",
+          "NotifyWarehouse(sh_8001)",
+          "DispatchShipment(sh_8001)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "G02",
+      "category": "contingency",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000296,
+      "frontier_llm_usd": 0.004937500000000001,
+      "hybrid_success_p": 0.9999999999973711,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 9.168999997200444,
+      "baseline_ms": 1.116100000217557,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "ApplyFirmwareUpdate(sh_8002)"
+          ],
+          [
+            "ValidateColdChainSensor(sh_8002)"
+          ]
+        ],
+        "hybrid_contingency": true,
+        "baseline_plan": [
+          "ApplyFirmwareUpdate(sh_8002)",
+          "ValidateColdChainSensor(sh_8002)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "G03",
+      "category": "contingency",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "small_local",
+      "hybrid_llm_usd": 6e-05,
+      "frontier_llm_usd": 0.004945,
+      "hybrid_success_p": 0.09346760002261201,
+      "frontier_success_p": 0.9999999999999458,
+      "hybrid_ms": 81.0675000102492,
+      "baseline_ms": 1.5644999948563054,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "FileCustomsClearance(sh_8003)",
+            "LockDockSlot(sh_8003,dock_b)",
+            "ApplyFirmwareUpdate(sh_8003)"
+          ],
+          [
+            "ValidateColdChainSensor(sh_8003)"
+          ],
+          [
+            "ReserveBackupCarrier(sh_8003,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_8003)"
+          ],
+          [
+            "DispatchShipment(sh_8003)"
+          ]
+        ],
+        "hybrid_contingency": true,
+        "baseline_plan": [
+          "ApplyFirmwareUpdate(sh_8003)",
+          "ReserveBackupCarrier(sh_8003,examplecarrier_alpine)",
+          "LockDockSlot(sh_8003,dock_a)",
+          "NotifyWarehouse(sh_8003)",
+          "DispatchShipment(sh_8003)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "G04",
+      "category": "contingency",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000297,
+      "frontier_llm_usd": 0.0049475000000000005,
+      "hybrid_success_p": 0.9999999754704776,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 8.102000007056631,
+      "baseline_ms": 1.3833999983035028,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "FetchCustomsDocs(sh_8004)"
+          ],
+          [
+            "FileCustomsClearance(sh_8004)"
+          ]
+        ],
+        "hybrid_contingency": true,
+        "baseline_plan": [
+          "FetchCustomsDocs(sh_8004)",
+          "InspectCustomsStatus(sh_8004)",
+          "FileCustomsClearance(sh_8004)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "G05",
+      "category": "contingency",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": true,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.004935,
+      "frontier_llm_usd": 0.004935,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 142.468000005465,
+      "baseline_ms": 1.2792999914381653,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "FetchCustomsDocs(sh_8005)",
+            "LockDockSlot(sh_8005,dock_b)",
+            "ValidateColdChainSensor(sh_8005)"
+          ],
+          [
+            "FileCustomsClearance(sh_8005)",
+            "ReserveBackupCarrier(sh_8005,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_8005)"
+          ],
+          [
+            "DispatchShipment(sh_8005)"
+          ]
+        ],
+        "hybrid_contingency": true,
+        "baseline_plan": [
+          "DispatchShipment(sh_8005)",
+          "FileCustomsClearance(sh_8005)",
+          "ValidateColdChainSensor(sh_8005)",
+          "ReserveBackupCarrier(sh_8005,examplecarrier_alpine)",
+          "LockDockSlot(sh_8005,dock_a)",
+          "NotifyWarehouse(sh_8005)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "G06",
+      "category": "contingency",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": true,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000297,
+      "frontier_llm_usd": 0.0049575,
+      "hybrid_success_p": 0.9958047407800598,
+      "frontier_success_p": 0.9999999999971296,
+      "hybrid_ms": 27.6029000087874,
+      "baseline_ms": 1.7568999901413918,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_stages": [
+          [
+            "LockDockSlot(sh_8006,dock_b)",
+            "ApplyFirmwareUpdate(sh_8006)"
+          ],
+          [
+            "ValidateColdChainSensor(sh_8006)"
+          ],
+          [
+            "ReserveBackupCarrier(sh_8006,examplecarrier_rhine)"
+          ],
+          [
+            "NotifyWarehouse(sh_8006)"
+          ],
+          [
+            "DispatchShipment(sh_8006)"
+          ]
+        ],
+        "hybrid_contingency": true,
+        "baseline_plan": [
+          "ApplyFirmwareUpdate(sh_8006)",
+          "ValidateColdChainSensor(sh_8006)",
+          "ReserveBackupCarrier(sh_8006,examplecarrier_alpine)",
+          "LockDockSlot(sh_8006,dock_a)",
+          "NotifyWarehouse(sh_8006)",
+          "DispatchShipment(sh_8006)"
+        ]
+      }
+    },
+    {
+      "scenario_id": "R01",
+      "category": "retrieval_routing",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": false,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.00487,
+      "frontier_llm_usd": 0.004870000000000001,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 1.4891000028001145,
+      "baseline_ms": 0.34050000249408185,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_top3": [
+          "P03",
+          "P17",
+          "P24"
+        ],
+        "naive_bm25_top3": [
+          "P07",
+          "P03",
+          "P01"
+        ],
+        "hybrid_rr": 1.0,
+        "naive_rr": 0.5
+      }
+    },
+    {
+      "scenario_id": "R02",
+      "category": "retrieval_routing",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": false,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.004868,
+      "frontier_llm_usd": 0.0048675,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 1.516000003903173,
+      "baseline_ms": 0.37650000012945384,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_top3": [
+          "P02",
+          "P01",
+          "P22"
+        ],
+        "naive_bm25_top3": [
+          "P01",
+          "P02",
+          "P03"
+        ],
+        "hybrid_rr": 1.0,
+        "naive_rr": 0.5
+      }
+    },
+    {
+      "scenario_id": "R03",
+      "category": "retrieval_routing",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": false,
+      "hybrid_proof": false,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.004868,
+      "frontier_llm_usd": 0.0048675,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 1.5254000027198344,
+      "baseline_ms": 0.5649999948218465,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_top3": [
+          "P14",
+          "P11",
+          "P05"
+        ],
+        "naive_bm25_top3": [
+          "P19",
+          "P22",
+          "P14"
+        ],
+        "hybrid_rr": 1.0,
+        "naive_rr": 0.3333333333333333
+      }
+    },
+    {
+      "scenario_id": "R04",
+      "category": "retrieval_routing",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": false,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.004868,
+      "frontier_llm_usd": 0.0048675,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 2.2618000075453892,
+      "baseline_ms": 0.4622999986167997,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_top3": [
+          "P11",
+          "P16",
+          "P03"
+        ],
+        "naive_bm25_top3": [
+          "P11",
+          "P02",
+          "P03"
+        ],
+        "hybrid_rr": 1.0,
+        "naive_rr": 1.0
+      }
+    },
+    {
+      "scenario_id": "R05",
+      "category": "retrieval_routing",
+      "language": "en",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": false,
+      "hybrid_tier": "mid_tier",
+      "hybrid_llm_usd": 0.000293,
+      "frontier_llm_usd": 0.004875000000000001,
+      "hybrid_success_p": 0.9999998536789401,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 1.7823000089265406,
+      "baseline_ms": 0.5490000039571896,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_top3": [
+          "P05",
+          "P06",
+          "P22"
+        ],
+        "naive_bm25_top3": [
+          "P06",
+          "P01",
+          "P02"
+        ],
+        "hybrid_rr": 1.0,
+        "naive_rr": 1.0
+      }
+    },
+    {
+      "scenario_id": "R06",
+      "category": "retrieval_routing",
+      "language": "de",
+      "hybrid_correct": true,
+      "baseline_correct": true,
+      "hybrid_proof": false,
+      "hybrid_tier": "frontier_reasoning",
+      "hybrid_llm_usd": 0.004868,
+      "frontier_llm_usd": 0.0048675,
+      "hybrid_success_p": 1.0,
+      "frontier_success_p": 1.0,
+      "hybrid_ms": 1.3514000020222738,
+      "baseline_ms": 0.3467999922577292,
+      "outcome": "executed",
+      "detail": {
+        "hybrid_top3": [
+          "P07",
+          "P24",
+          "P01"
+        ],
+        "naive_bm25_top3": [
+          "P07",
+          "P01",
+          "P06"
+        ],
+        "hybrid_rr": 1.0,
+        "naive_rr": 1.0
+      }
+    }
+  ]
+}

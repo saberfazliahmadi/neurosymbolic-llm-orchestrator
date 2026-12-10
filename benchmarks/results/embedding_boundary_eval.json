@@ -1,0 +1,32 @@
+{
+  "generated": 240,
+  "compliant_share_pct": 27.1,
+  "boundary_pairs_found": 911,
+  "subsets": {
+    "gaussian_boundary": {
+      "size": 30,
+      "positives": 27,
+      "baseline_error_pct": 53.3,
+      "hybrid_error_pct": 0.0
+    },
+    "voronoi_diversity": {
+      "size": 30,
+      "positives": 7,
+      "baseline_error_pct": 40.0,
+      "hybrid_error_pct": 0.0
+    },
+    "uniform_random": {
+      "size": 30,
+      "positives": 12,
+      "baseline_error_pct": 56.7,
+      "hybrid_error_pct": 0.0
+    }
+  },
+  "hardest_examples": [
+    "Sendung SH-5075 mit Lithium-Akkus von Wien nach Salzburg. Spediteur ExampleCarrier-Alpine ist ADR-zertifiziert. Ein Temperaturprotokoll liegt vor.",
+    "Shipment SH-5190 with lithium batteries travels from Vienna to Salzburg. Carrier ExampleCarrier-Rhine must be GDP-certified. Carrier ExampleCarrier-Rhine is ADR-certified. Carrier ExampleCarrier-Rhine provides not live telemetry.",
+    "Shipment SH-5042 with frozen food travels from Duisburg to Rotterdam. Carrier ExampleCarrier-North is GDP-certified. The customs declaration is missing. A temperature log is available.",
+    "Sendung SH-5078 mit Tiefkühlware von Wien nach Salzburg. Spediteur ExampleCarrier-Alpine ist nicht GDP-zertifiziert. Die Zollanmeldung fehlt. Ein Temperaturprotokoll liegt vor.",
+    "Shipment SH-5210 with general cargo travels from Vienna to Salzburg. Carrier ExampleCarrier-Alpine is not GDP-certified. Carrier ExampleCarrier-Alpine is ADR-certified. Carrier ExampleCarrier-Alpine provides not live telemetry. A temperature log is available."
+  ]
+}

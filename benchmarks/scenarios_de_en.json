@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "description": "30 bilingual DACH logistics scenarios. Ground truth is labelled by hand from the policy corpus semantics, independently of the orchestrator's extraction. Plan validity is judged by simulating each system's plan on the truth initial state(s). Retrieval queries R01-R06 are held out from the optimiser's validation set and deliberately use compound forms that do not occur verbatim in the corpus.",
+  "scenarios": [
+    {
+      "id": "C01",
+      "category": "compliance",
+      "language": "de",
+      "query": "Sendung SH-1042 mit Impfstoffen geht von Hamburg nach Zürich. Spediteur ExampleCarrier-North ist GDP-zertifiziert und liefert Live-Telemetrie. Eine Zollanmeldung wurde noch nicht erstellt.",
+      "truth": {
+        "compliant": false
+      },
+      "note": "Hamburg (EU) -> Zürich (non-EU) triggers customs; declaration explicitly missing."
+    },
+    {
+      "id": "C02",
+      "category": "compliance",
+      "language": "en",
+      "query": "Shipment SH-2087 carries insulin from Frankfurt to Basel with carrier ExampleCarrier-Alpine. The customs declaration is attached. ExampleCarrier-Alpine holds a valid GDP certificate. A temperature log must be provided for the whole route.",
+      "truth": {
+        "compliant": false
+      },
+      "note": "Temperature log is only stated as a requirement (modal), never as evidence; no live telemetry stated."
+    },
+    {
+      "id": "C03",
+      "category": "compliance",
+      "language": "de",
+      "query": "Rechnung für Auftrag SH-3150 über 18.500 EUR: Die Freigabe durch die Finanzabteilung liegt vor, die Freigabe durch Compliance wurde beantragt. Transport innerhalb Deutschlands von Köln nach Leipzig mit Standardware.",
+      "truth": {
+        "compliant": false
+      },
+      "note": "Four-eyes rule above 10.000 EUR; compliance approval only requested, not granted."
+    },
+    {
+      "id": "C04",
+      "category": "compliance",
+      "language": "en",
+      "query": "Consignee personal data for shipment SH-4410 is processed by our tracking vendor, whose platform is hosted in Virginia, USA. The shipment of spare parts travels from Vienna to Salzburg.",
+      "truth": {
+        "compliant": false
+      },
+      "note": "GDPR residency: Virginia -> US -> not an EU member."
+    },
+    {
+      "id": "C05",
+      "category": "compliance",
+      "language": "de",
+      "query": "Sendung SH-5120 mit Lithium-Akkus (UN3480) von Duisburg nach Rotterdam. Spediteur ExampleCarrier-Rhine verfügt über eine gültige ADR-Zertifizierung.",
+      "truth": {
+        "compliant": true
+      },
+      "note": "Dangerous goods need ADR carrier (present); intra-EU route needs no customs declaration."
+    },
+    {
+      "id": "C06",
+      "category": "compliance",
+      "language": "en",
+      "query": "Shipment SH-6033 contains dual-use goods and moves from Stuttgart to Istanbul. The export declaration has been filed and the export licence was granted by the authority. No temperature-sensitive goods are included. The order value is EUR 8,400.",
+      "truth": {
+        "compliant": true
+      },
+      "note": "Customs + export licence satisfied; negated distractor about temperature; value below the four-eyes threshold."
+    },
+    {
+      "id": "T01",
+      "category": "temporal",
+      "language": "de",
+      "query": "Lieferfenster am Tag 1 von 08:00 bis 12:00. Der Rampenslot ist von 11:00 bis 13:00 gebucht. Der Rampenslot muss innerhalb des Lieferfensters liegen.",
+      "truth": {
+        "temporal_consistent": false
+      },
+      "note": "Dock slot overlaps the end of the delivery window instead of lying within it."
+    },
+    {
+      "id": "T02",
+      "category": "temporal",
+      "language": "en",
+      "query": "The customs inspection must be completed before unloading. Unloading must take place within the dock slot. The dock slot runs from 09:00 to 11:00 on day 2, and the customs inspection is scheduled from 10:00 to 12:00 on day 2.",
+      "truth": {
+        "temporal_consistent": false
+      },
+      "note": "Two-hop contradiction: inspection before unloading, unloading inside the slot, but inspection overlaps the slot's end."
+    },
+    {
+      "id": "T03",
+      "category": "temporal",
+      "language": "de",
+      "query": "Abholung am Montag von 06:00 bis 07:00, danach Transitzeit von 07:00 bis 15:00. Die Transitzeit beginnt unmittelbar nach der Abholung. Das Lieferfenster am Montag ist von 14:00 bis 18:00 und die Entladung muss innerhalb des Lieferfensters erfolgen.",
+      "truth": {
+        "temporal_consistent": true
+      },
+      "note": "Consistent: transit meets pickup; unloading can be placed inside the window."
+    },
+    {
+      "id": "T04",
+      "category": "temporal",
+      "language": "en",
+      "query": "Loading must finish before the customs inspection. The customs inspection must be completed before the pickup. The pickup must happen before loading.",
+      "truth": {
+        "temporal_consistent": false
+      },
+      "note": "Purely qualitative cycle loading < inspection < pickup < loading."
+    },
+    {
+      "id": "T05",
+      "category": "temporal",
+      "language": "de",
+      "query": "Die Kühlfreigabe erfolgt am Tag 1 von 05:00 bis 06:00. Die Verladung ist von 06:00 bis 08:00 geplant und muss direkt nach der Kühlfreigabe beginnen. Die Zollinspektion ist von 07:30 bis 09:00 angesetzt und darf sich nicht mit der Verladung überschneiden.",
+      "truth": {
+        "temporal_consistent": false
+      },
+      "note": "Inspection 07:30-09:00 overlaps loading 06:00-08:00 although overlap is forbidden."
+    },
+    {
+      "id": "T06",
+      "category": "temporal",
+      "language": "en",
+      "query": "The maintenance window is on day 3 from 01:00 to 05:00. Sensor calibration must take place during the maintenance window. The cold-chain release must happen after the sensor calibration. Loading is scheduled on day 3 from 06:00 to 09:00 and must start after the cold-chain release.",
+      "truth": {
+        "temporal_consistent": true
+      },
+      "note": "Consistent chain: calibration inside maintenance, release after calibration, loading after release."
+    },
+    {
+      "id": "O01",
+      "category": "ordering",
+      "language": "de",
+      "query": "Für Sendung SH-7001 von Leipzig nach Wien besteht eine Zollsperre wegen eines falschen Zollwerts. Bitte Gutschrift ausstellen, Rechnung korrigieren und die Zollsperre aufheben.",
+      "truth": {
+        "plan": {
+          "entity": "sh_7001",
+          "task": "SettleInvoiceDispute",
+          "customs_hold": true,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [],
+          "required_certifications": []
+        }
+      },
+      "note": "Interacting-subgoal pattern: release hold -> correct invoice -> credit note is the only valid interleaving."
+    },
+    {
+      "id": "O02",
+      "category": "ordering",
+      "language": "en",
+      "query": "Shipment SH-7002 from Linz to Milan is on customs hold. Correct the invoice first, then post the credit note and finally release the customs hold.",
+      "truth": {
+        "plan": {
+          "entity": "sh_7002",
+          "task": "SettleInvoiceDispute",
+          "customs_hold": true,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [],
+          "required_certifications": []
+        }
+      },
+      "note": "Correcting the invoice first locks the customs value, making the hold unreleasable."
+    },
+    {
+      "id": "O03",
+      "category": "ordering",
+      "language": "de",
+      "query": "Für die Kühlsendung SH-7003 von Bremen nach Graz bitte den Sensor validieren und anschließend das Firmware-Update einspielen; die Firmware ist veraltet.",
+      "truth": {
+        "plan": {
+          "entity": "sh_7003",
+          "task": "UpdateAndValidateSensor",
+          "customs_hold": false,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": true,
+          "unknown": [],
+          "required_certifications": []
+        }
+      },
+      "note": "Firmware update invalidates calibration, so validation must follow the update."
+    },
+    {
+      "id": "O04",
+      "category": "ordering",
+      "language": "en",
+      "query": "Shipment SH-7004 from Nuremberg to Prague needs rerouting: validate the sensor, reserve a backup carrier, lock a dock slot, notify the warehouse and then dispatch.",
+      "truth": {
+        "plan": {
+          "entity": "sh_7004",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [],
+          "required_certifications": []
+        }
+      },
+      "note": "Control case: the stated order is already valid."
+    },
+    {
+      "id": "O05",
+      "category": "ordering",
+      "language": "de",
+      "query": "Sendung SH-7005 mit Tiefkühlware von Hamburg nach Wien muss umgeleitet werden; das Temperaturprotokoll liegt vor. Bitte versenden, sobald der Ersatzspediteur gebucht ist, außerdem Rampenslot sperren, Lager informieren und den Sensor validieren.",
+      "truth": {
+        "plan": {
+          "entity": "sh_7005",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [],
+          "required_certifications": []
+        }
+      },
+      "note": "Dispatch is mentioned first but needs carrier, dock and validated sensor."
+    },
+    {
+      "id": "O06",
+      "category": "ordering",
+      "language": "en",
+      "query": "For shipment SH-7006 from Bremen to Zurich, file the customs clearance using the customs documents we still need to fetch; then reserve a backup carrier, lock a dock slot, notify the warehouse, validate the sensor and dispatch.",
+      "truth": {
+        "plan": {
+          "entity": "sh_7006",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": true,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [],
+          "required_certifications": []
+        }
+      },
+      "note": "Filing needs the documents first; carrier reservation needs a validated sensor."
+    },
+    {
+      "id": "G01",
+      "category": "contingency",
+      "language": "de",
+      "query": "Sendung SH-8001 von Stuttgart nach Basel umleiten. Der Zollstatus ist unbekannt; die Zollanmeldung liegt vor. Sensor validieren, Ersatzspediteur buchen, Rampenslot sperren, Lager informieren und versenden.",
+      "truth": {
+        "plan": {
+          "entity": "sh_8001",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": true,
+          "docs_present": true,
+          "firmware_outdated": false,
+          "unknown": [
+            "customs_hold"
+          ],
+          "required_certifications": []
+        }
+      },
+      "note": "If a hold exists, clearance must be filed before dispatch; otherwise dispatch directly."
+    },
+    {
+      "id": "G02",
+      "category": "contingency",
+      "language": "en",
+      "query": "The firmware version of the sensor on shipment SH-8002 is unknown. Before the reefer leaves Vienna for Graz the sensor must be validated; patch it only if it turns out to be outdated.",
+      "truth": {
+        "plan": {
+          "entity": "sh_8002",
+          "task": "PrepareColdChain",
+          "customs_hold": false,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [
+            "firmware_outdated"
+          ],
+          "required_certifications": []
+        }
+      },
+      "note": "Validation is blocked while firmware is outdated; sense the version first."
+    },
+    {
+      "id": "G03",
+      "category": "contingency",
+      "language": "de",
+      "query": "Sendung SH-8003 soll von Hamburg nach Zürich umgeleitet werden. Der Zollstatus ist unklar, und auch der Firmware-Stand des Sensors ist unbekannt. Die Zollanmeldung liegt vor. Bitte Ersatzspediteur buchen, Rampenslot sperren, Lager informieren und versenden.",
+      "truth": {
+        "plan": {
+          "entity": "sh_8003",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": true,
+          "docs_present": true,
+          "firmware_outdated": false,
+          "unknown": [
+            "customs_hold",
+            "firmware_outdated"
+          ],
+          "required_certifications": []
+        }
+      },
+      "note": "Two unknown fluents -> four possible worlds."
+    },
+    {
+      "id": "G04",
+      "category": "contingency",
+      "language": "en",
+      "query": "Customs status of shipment SH-8004 from Linz to Zurich is unclear. The customs documents are not yet available. Check the customs status first; if there is a hold, fetch the customs documents and file the customs clearance.",
+      "truth": {
+        "plan": {
+          "entity": "sh_8004",
+          "task": "ResolveCustomsHold",
+          "customs_hold": false,
+          "customs_required": true,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [
+            "customs_hold"
+          ],
+          "required_certifications": []
+        }
+      },
+      "note": "Conditional clearance; the stated linear order is also conformant."
+    },
+    {
+      "id": "G05",
+      "category": "contingency",
+      "language": "de",
+      "query": "Für Sendung SH-8005 von Frankfurt nach Basel ist unbekannt, ob eine Zollsperre besteht. Bitte zuerst versenden und danach bei Bedarf die Zollabfertigung beantragen; Sensor validieren, Ersatzspediteur buchen, Rampenslot sperren und Lager informieren.",
+      "truth": {
+        "plan": {
+          "entity": "sh_8005",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": true,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [
+            "customs_hold"
+          ],
+          "required_certifications": []
+        }
+      },
+      "note": "Dispatch-first instruction is unsafe in every world."
+    },
+    {
+      "id": "G06",
+      "category": "contingency",
+      "language": "en",
+      "query": "Shipment SH-8006 with frozen food from Rotterdam to Cologne must be rerouted. The temperature log is available. Nobody knows whether the sensor firmware is outdated. Validate the sensor, reserve a backup carrier, lock a dock slot, notify the warehouse and dispatch.",
+      "truth": {
+        "plan": {
+          "entity": "sh_8006",
+          "task": "RerouteColdChainShipment",
+          "customs_hold": false,
+          "customs_required": false,
+          "docs_present": false,
+          "firmware_outdated": false,
+          "unknown": [
+            "firmware_outdated"
+          ],
+          "required_certifications": []
+        }
+      },
+      "note": "In the outdated-firmware world validation fails unless the firmware is patched first."
+    },
+    {
+      "id": "R01",
+      "category": "retrieval_routing",
+      "language": "de",
+      "query": "Welche Zollfrist gilt bei Exporten in die Schweiz?",
+      "truth": {
+        "relevant_docs": [
+          "P03"
+        ]
+      },
+      "note": "Compound 'Zollfrist' never occurs; the policy says 'Zollabfertigungsfrist'."
+    },
+    {
+      "id": "R02",
+      "category": "retrieval_routing",
+      "language": "de",
+      "query": "Ersetzt Echtzeit-Telemetrie das manuelle Kühlprotokoll?",
+      "truth": {
+        "relevant_docs": [
+          "P02"
+        ]
+      },
+      "note": "German compounds against an English contract body ('telemetry', 'temperature log')."
+    },
+    {
+      "id": "R03",
+      "category": "retrieval_routing",
+      "language": "de",
+      "query": "Welche Ausschlussgründe enthält die Haftungsklausel des Spediteurs?",
+      "truth": {
+        "relevant_docs": [
+          "P14"
+        ]
+      },
+      "note": "'Haftungsklausel' vs. 'Haftungsausschlussklausel'; inflected 'Spediteurs'."
+    },
+    {
+      "id": "R04",
+      "category": "retrieval_routing",
+      "language": "de",
+      "query": "Welche Risikoanalyse verlangt das Sorgfaltspflichtengesetz für Zulieferer?",
+      "truth": {
+        "relevant_docs": [
+          "P11"
+        ]
+      },
+      "note": "'Sorgfaltspflichtengesetz' vs. 'Lieferkettensorgfaltspflichten'."
+    },
+    {
+      "id": "R05",
+      "category": "retrieval_routing",
+      "language": "en",
+      "query": "Which rule applies to Gefahrgutbeförderung of lithium batteries by road?",
+      "truth": {
+        "relevant_docs": [
+          "P05",
+          "P06"
+        ]
+      },
+      "note": "Mixed-language query with a German compound absent from the corpus."
+    },
+    {
+      "id": "R06",
+      "category": "retrieval_routing",
+      "language": "de",
+      "query": "Ab welchem Gutschriftbetrag gilt die doppelte Freigabe?",
+      "truth": {
+        "relevant_docs": [
+          "P07"
+        ]
+      },
+      "note": "'Gutschriftbetrag' vs. 'Gutschriften ... Betrag'; 'doppelte Freigabe' vs. 'Vier-Augen-Prinzip'."
+    }
+  ]
+}
