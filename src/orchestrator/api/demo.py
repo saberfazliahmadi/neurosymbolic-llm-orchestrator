@@ -63,6 +63,9 @@ class DemoMutation(BaseModel):
     switch_label: str = Field(
         default="", description="Short label for the console's toggle switch."
     )
+    switch_short: str = Field(
+        default="", description="Two-word form of ``switch_label`` for run-history chips."
+    )
     default_on: bool = Field(
         default=False,
         description="Switch position in the scenario's original request. A switch that starts "
@@ -178,6 +181,7 @@ class CaseHighlight(BaseModel):
     kind: HighlightKind
     text: str
     ok: bool | None = Field(default=None, description="True/False colours a status chip.")
+    technical: str = Field(default="", description="The extracted fact(s) behind the chip.")
 
 
 class ObligationNote(BaseModel):
@@ -238,6 +242,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="attach-evidence",
                 switch_label="Customs form & temp log",
+                switch_short="Customs form",
                 default_on=False,
                 label="Attach temperature log + customs declaration",
                 group="compliance",
@@ -251,7 +256,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             ),
             DemoMutation(
                 id="non-gdp-carrier",
-                switch_label="GDP-certified carrier",
+                switch_label="Pharma-approved carrier",
+                switch_short="Pharma carrier",
                 default_on=True,
                 label="Switch to a non-GDP carrier",
                 group="compliance",
@@ -283,6 +289,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="shift-inspection",
                 switch_label="Inspection at 07:00 (before dock slot)",
+                switch_short="Inspection 07:00",
                 default_on=False,
                 label="Move customs inspection to 07:00–08:30",
                 group="temporal",
@@ -315,7 +322,8 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
         mutations=[
             DemoMutation(
                 id="non-gdp-carrier",
-                switch_label="GDP-certified carrier",
+                switch_label="Pharma-approved carrier",
+                switch_short="Pharma carrier",
                 default_on=True,
                 label="Switch to a non-GDP carrier",
                 group="compliance",
@@ -327,6 +335,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="modal-certification",
                 switch_label="Certification confirmed",
+                switch_short="Certification",
                 default_on=True,
                 label='Turn the fact into a modal ("muss … sein")',
                 group="compliance",
@@ -339,6 +348,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="missing-customs",
                 switch_label="Customs declaration on file",
+                switch_short="Customs papers",
                 default_on=True,
                 label="Remove the customs declaration",
                 group="compliance",
@@ -351,6 +361,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="customs-unknown",
                 switch_label="Customs status unknown",
+                switch_short="Customs unknown",
                 default_on=False,
                 label="Make the customs status unknown",
                 group="observability",
@@ -383,6 +394,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="us-hosting",
                 switch_label="Consignee data hosted in the US",
+                switch_short="US data",
                 default_on=False,
                 label="Host consignee data in Virginia (US)",
                 group="privacy",
@@ -394,6 +406,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="add-vaccines",
                 switch_label="Vaccines on board",
+                switch_short="Vaccines",
                 default_on=False,
                 label="Load vaccines on this shipment",
                 group="compliance",
@@ -427,6 +440,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="customs-known",
                 switch_label="Customs hold confirmed",
+                switch_short="Customs hold",
                 default_on=False,
                 label="Resolve uncertainty: a customs hold exists",
                 group="observability",
@@ -459,6 +473,7 @@ DEMO_SCENARIOS: tuple[DemoScenario, ...] = (
             DemoMutation(
                 id="ask-in-english",
                 switch_label="Ask in English",
+                switch_short="English",
                 default_on=False,
                 label="Ask the same question in English",
                 group="language",
@@ -560,7 +575,7 @@ _CITY = {
 OBLIGATION_TITLE = {
     "customs_declaration": "Customs declaration",
     "temperature_log": "Temperature log",
-    "gdp_carrier": "GDP-certified carrier",
+    "gdp_carrier": "Pharma-approved carrier (GDP)",
     "adr_carrier": "Dangerous-goods (ADR) carrier",
     "dual_approval": "Second approval",
     "eu_data_residency": "EU data hosting",
@@ -652,7 +667,7 @@ def _explain_obligation(check: RequirementCheck) -> ObligationNote:
 
 
 _GOODS_CHIP = {
-    "pharma_cold": "Cold-chain pharma (2–8 °C)",
+    "pharma_cold": "Vaccines (keep at 2–8 °C)",
     "hazardous": "Hazardous goods",
     "dual_use": "Dual-use goods",
 }
@@ -672,8 +687,16 @@ def _clock(hour: float) -> str:
     return f"{h:02d}:{m:02d}"
 
 
+def _fact(predicate: str, *args: str) -> str:
+    return f"{predicate}({', '.join(args)})"
+
+
 def case_highlights(audit: AuditTrace) -> list[CaseHighlight]:
-    """Glanceable chips for the console's case card, from the extracted frame."""
+    """Glanceable chips for the console's case card, from the extracted frame.
+
+    ``text`` is everyday English for the Simple View; ``technical`` names the
+    extracted fact(s) the chip was derived from, shown as a tooltip.
+    """
     frame = audit.extraction
     if frame is None:
         return []
@@ -683,46 +706,92 @@ def case_highlights(audit: AuditTrace) -> list[CaseHighlight]:
         facts.setdefault(f.predicate, []).append(list(f.args))
     if frame.intent == "question":
         lang = "German" if frame.language == "de" else "English"
-        out.append(CaseHighlight(kind="question", text=f"Policy question in {lang}"))
-    origin = facts.get("origin_city", [[""]])[0][-1]
-    dest = facts.get("destination_city", [[""]])[0][-1]
-    if origin and dest:
-        out.append(CaseHighlight(kind="route", text=f"{_place(origin)} → {_place(dest)}"))
+        out.append(
+            CaseHighlight(
+                kind="question",
+                text=f"Policy question in {lang}",
+                technical=f"intent=question, language={frame.language}",
+            )
+        )
+    origin = facts.get("origin_city", [[""]])[0]
+    dest = facts.get("destination_city", [[""]])[0]
+    if origin[-1] and dest[-1]:
+        out.append(
+            CaseHighlight(
+                kind="route",
+                text=f"{_place(origin[-1])} → {_place(dest[-1])}",
+                technical=f"{_fact('origin_city', *origin)}, {_fact('destination_city', *dest)}",
+            )
+        )
     for args in facts.get("carries", []):
         out.append(
             CaseHighlight(
-                kind="goods", text=_GOODS_CHIP.get(args[1], humanize(args[1]).capitalize())
+                kind="goods",
+                text=_GOODS_CHIP.get(args[1], humanize(args[1]).capitalize()),
+                technical=_fact("carries", *args),
             )
         )
     certified = {args[0] for args in facts.get("certified", []) if args[1] == "gdp"}
     for args in facts.get("booked_with", []):
-        label = _carrier(args[1])
-        out.append(CaseHighlight(kind="carrier", text=label))
+        ok = args[1] in certified
+        out.append(
+            CaseHighlight(
+                kind="carrier", text=_carrier(args[1]), technical=_fact("booked_with", *args)
+            )
+        )
         out.append(
             CaseHighlight(
                 kind="status",
-                text="GDP-certified" if args[1] in certified else "GDP certification not shown",
-                ok=args[1] in certified,
+                text="Pharma-approved carrier (GDP)" if ok else "Not pharma-approved (no GDP)",
+                ok=ok,
+                technical=_fact("certified", args[1], "gdp")
+                if ok
+                else f"no certified({args[1]}, gdp)",
             )
         )
     for args in facts.get("has_doc", []):
         out.append(
             CaseHighlight(
-                kind="doc", text=_DOC_CHIP.get(args[1], humanize(args[1]).capitalize()), ok=True
+                kind="doc",
+                text=_DOC_CHIP.get(args[1], humanize(args[1]).capitalize()),
+                ok=True,
+                technical=_fact("has_doc", *args),
             )
         )
-    if "on_customs_hold" in facts:
-        out.append(CaseHighlight(kind="status", text="On customs hold", ok=False))
+    for args in facts.get("on_customs_hold", []):
+        out.append(
+            CaseHighlight(
+                kind="status",
+                text="On customs hold",
+                ok=False,
+                technical=_fact("on_customs_hold", *args),
+            )
+        )
     if "customs_hold" in frame.unknown_fluents:
-        out.append(CaseHighlight(kind="status", text="Customs hold unknown", ok=None))
+        out.append(
+            CaseHighlight(
+                kind="status",
+                text="Customs hold unknown",
+                ok=None,
+                technical="unknown fluent: customs_hold",
+            )
+        )
     for args in facts.get("data_hosted_in", []):
         eu = args[1] in {"eu", "de", "at", "ch", "fr", "nl"}
-        out.append(CaseHighlight(kind="data", text=f"Data hosted in {args[1].upper()}", ok=eu))
+        out.append(
+            CaseHighlight(
+                kind="data",
+                text=f"Data hosted in {args[1].upper()}",
+                ok=eu,
+                technical=_fact("data_hosted_in", *args),
+            )
+        )
     for iv in frame.intervals:
         out.append(
             CaseHighlight(
                 kind="time",
                 text=f"{humanize(iv.name).capitalize()} {_clock(iv.start)}–{_clock(iv.end)}",
+                technical=f"interval {iv.name} = [{iv.start:g}, {iv.end:g}] h",
             )
         )
     return out

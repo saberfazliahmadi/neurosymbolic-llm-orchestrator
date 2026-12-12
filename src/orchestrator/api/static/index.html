@@ -22,6 +22,7 @@
   </script>
   <link rel="modulepreload" href="static/dom.js">
   <link rel="modulepreload" href="static/inspector.js">
+  <link rel="modulepreload" href="static/flow.js">
   <script type="module" src="static/app.js"></script>
 </head>
 <body>
@@ -57,10 +58,11 @@
   <main id="workspace" class="container">
     <section class="hero" aria-labelledby="hero-title">
       <h2 id="hero-title" class="hero__title">Stop AI agents from making costly mistakes</h2>
-      <p class="hero__sub">Standard LLMs guess from text. Flip a switch below to see what happens when a deterministic safety layer checks every rule, schedule, and tool order first.</p>
+      <p class="hero__sub">Standard AI guesses from text. Flip a switch below to watch our safety check catch rule, schedule, and tool-order mistakes before anything runs.</p>
     </section>
 
     <nav class="picker" aria-label="Scenarios">
+      <span class="step-pill" aria-hidden="true"><b>1</b> Pick a case</span>
       <div id="scenario-grid" class="scenario-grid" role="group" aria-label="Choose a scenario" aria-busy="true">
         <span class="scenario-card scenario-card--skeleton" aria-hidden="true"></span>
         <span class="scenario-card scenario-card--skeleton" aria-hidden="true"></span>
@@ -73,15 +75,20 @@
 
     <section id="case" class="case" aria-labelledby="case-title">
       <div class="case__facts">
-        <h3 id="case-title" class="case__eyebrow">The case</h3>
+        <div class="case__head">
+          <h3 id="case-title" class="case__eyebrow">The case</h3>
+          <button id="demo-btn" class="demo-btn" type="button" aria-pressed="false">
+            <span class="demo-btn__icon" aria-hidden="true">▶</span><span class="demo-btn__label">Watch 10s Demo</span>
+          </button>
+        </div>
         <p id="case-summary" class="case__summary">Loading scenario 1…</p>
         <ul id="case-chips" class="case__chips" aria-label="Key facts read from the request"></ul>
+        <button id="edit-toggle" class="case__edit" type="button" aria-expanded="false" aria-controls="editor">Edit raw prompt (DE/EN) <span aria-hidden="true">▾</span></button>
       </div>
       <div id="lab" class="case__switches" hidden>
-        <h3 id="lab-title" class="case__eyebrow">Test the safety layer</h3>
+        <h3 id="lab-title" class="case__eyebrow"><span class="step-pill step-pill--inline"><b>2</b> Flip a switch</span> <span class="visually-hidden">to test the safety check</span></h3>
         <div id="lab-chips" class="switches" role="group" aria-labelledby="lab-title"></div>
       </div>
-      <button id="edit-toggle" class="case__edit" type="button" aria-expanded="false" aria-controls="editor">Edit raw prompt (DE/EN) <span aria-hidden="true">▾</span></button>
       <div id="editor" class="case__editor" hidden>
         <form id="query-form" class="requestbar" novalidate>
           <label for="query" class="visually-hidden">Request (German or English)</label>
@@ -109,6 +116,12 @@
     <section id="results" class="results" aria-busy="false" hidden>
       <h2 class="visually-hidden">Results</h2>
 
+      <section id="flow-card" class="flow-card" aria-labelledby="flow-step">
+        <h3 id="flow-step" class="step-pill step-pill--legend"><b>3</b> See what happens</h3>
+        <span id="demo-caption" class="demo-caption" role="status" aria-live="polite" hidden></span>
+        <div id="flow-visual" class="flow-visual"></div>
+      </section>
+
       <div id="compare" class="compare" aria-live="polite">
         <article class="side side--llm" aria-labelledby="baseline-title">
           <h3 id="baseline-title" class="side__who">Standard AI <span class="muted">· Pure LLM</span></h3>
@@ -125,8 +138,9 @@
       </div>
 
       <aside id="bridge" class="bridge simple-only" aria-label="Engineer deep dive">
-        <p class="bridge__text">Want to inspect the formal Horn proof tree, Allen SVG timeline, parallel POP tool graph, RL cost simulator, and replayable audit JSON?</p>
-        <button id="bridge-btn" class="btn btn--primary" type="button">Explore Engineer View (6-Stage Trace &amp; Proofs) →</button>
+        <p class="bridge__text"><strong>Curious how the safety check actually works?</strong>
+          <span class="bridge__sub">Inspect the step-by-step logic proofs, schedule timeline, parallel tool plan, cost simulator &amp; audit log.</span></p>
+        <button id="bridge-btn" class="btn btn--primary" type="button">Open Engineer View →</button>
       </aside>
 
       <div class="eng-only">

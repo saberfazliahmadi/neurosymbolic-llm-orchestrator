@@ -70,9 +70,9 @@ Sequence orchestrate
 The FastAPI app serves a zero-build XAI console at **`/`**: plain HTML, CSS and ES-module JavaScript under `src/orchestrator/api/static/`. It has no npm, no CDN and no external fonts, so it works air-gapped. The browser only calls the HTTP API and renders the results; every verdict, proof and plan is computed in Python.
 
 <p align="center">
-  <img src="docs/assets/xai-console-demo.gif" width="100%" alt="Walkthrough of the local XAI console. In Simple View, the auto-loaded 'Missing Customs' case shows a shipping-manifest card with route, goods and carrier chips and two toggle switches; the standard LLM approves and ships anyway while the safety layer stops and sends it to a human. Flipping the 'Customs form &amp; temp log' switch ON flips the verdict live to 'Verified &amp; executed safely'. Engineer View then shows the six-step trace, plain obligation cards above the formal Horn proof tree, the Allen timeline of a time conflict, the POP plan DAG after a parallel-execution simulation, and the behavior-tree waterfall.">
+  <img src="docs/assets/xai-console-demo.gif" width="100%" alt="Walkthrough of the local XAI console. In Simple View, the auto-loaded 'Missing Customs' case shows a shipping-manifest card with route, goods and carrier chips and two toggle switches, and a live two-track flow: on the Standard AI track the request goes straight to 'Ships anyway', on the safety-check track it stops at an amber gate, 'Held for human'. Flipping the 'Customs form &amp; temp log' switch ON turns the gate green ('Runs safely, in parallel') and flips the verdict live to 'Verified &amp; executed safely'. Engineer View then shows the six-step trace, plain obligation cards above the formal Horn proof tree, the Allen timeline of a time conflict, the POP plan DAG after a parallel-execution simulation, and the behavior-tree waterfall.">
 </p>
-<p align="center"><sub>The built-in console, recorded in offline demo mode: Simple View tells the story on one screen, a toggle switch flips the verdict live, and Engineer View opens the proofs, timeline, plan and trace behind it. No API key, no network.</sub></p>
+<p align="center"><sub>The built-in console, recorded in offline demo mode: Simple View tells the story on one screen with a live two-track flow, a toggle switch turns the safety gate green and flips the verdict, and Engineer View opens the proofs, timeline, plan and trace behind it. No API key, no network.</sub></p>
 
 ```bash
 uvicorn orchestrator.api.app:app --reload   # then open http://localhost:8000
@@ -80,12 +80,14 @@ uvicorn orchestrator.api.app:app --reload   # then open http://localhost:8000
 
 The console has two views, switched from the top bar (the choice is remembered):
 
-**Simple View** (default) fits on one screen (about 760–840 px tall at 1280 × 760) and uses no technical terms:
+**Simple View** (default) fits on one screen (about 830–915 px tall at 1280 × 760), uses everyday words, and is laid out as three numbered steps: *1 Pick a case*, *2 Flip a switch*, *3 See what happens*.
 
 - **Six scenario pills**: 🛂 Missing Customs, ⏰ Time Conflict, ⚡ Parallel Reroute, 🔀 Wrong Tool Order, ❓ Unknown Hold and 🔍 Policy Q&A, with German and English requests. The first scenario loads and runs automatically, and the active scenario is kept in the URL (`/#<scenario-id>`).
-- **A case card in place of the raw prompt.** The left side shows a one-line summary and fact chips (📍 Hamburg → Zürich, 📦 Cold-chain pharma (2–8 °C), 🚚 ExampleCarrier-North, ✓ GDP-certified). The chips are recomputed from the live extraction on every run, so they follow your edits. The right side, **Test the safety layer**, shows the scenario's what-if edits as accessible toggle switches (`role="switch"`) that start in the request's real state: *Customs form & temp log* starts OFF and *GDP-certified carrier* starts ON. Flipping one edits the request, re-runs the comparison on the backend and flips the verdict live; flipping it back undoes the edit. **Edit raw prompt (DE/EN)** opens the editable request with Run, Reset and an inline red/green diff.
+- **A case card in place of the raw prompt.** The left side shows a one-line summary and fact chips (📍 Hamburg → Zürich, 📦 Vaccines (keep at 2–8 °C), 🚚 ExampleCarrier-North, ✓ Pharma-approved carrier (GDP)). The chips are recomputed from the live extraction on every run, so they follow your edits, and each one's tooltip names the extracted fact behind it (`carries(sh_1042, pharma_cold)`). The right side shows the scenario's what-if edits as accessible toggle switches (`role="switch"`) that start in the request's real state: *Customs form & temp log* starts OFF and *Pharma-approved carrier* starts ON. On a first visit a small *Try flipping!* hint points at the first switch until you click anything. Flipping one edits the request, re-runs the comparison on the backend and flips the verdict live; flipping it back undoes the edit. **Edit raw prompt (DE/EN)** opens the editable request with Run, Reset and an inline red/green diff.
+- **A live two-track flow** (inline SVG, redrawn in real pixels so it stays readable on phones) runs the same request along two tracks. *Standard AI · no check*: 📦 Request → 🤖 AI guesses → ✕ Ships anyway / Wrong order / Misses conflict. *With safety check · this app*: 📦 Request → 🛡️ Rule & time check → ✋ Held for human (amber gate) or ✓ Runs safely (green gate, with a three-lane mark when steps run in parallel). A dot travels each track to where it stops; the flow updates and pulses whenever you pick a case or flip a switch, and animation is off under `prefers-reduced-motion`.
 - **Standard AI (Pure LLM) vs. With Safety Layer.** Each side shows a large verdict ("✕ Approves & ships anyway", "🛡️ Stopped & sent to human", "✓ Verified & executed safely" with a *Flipped!* badge after a switch), one to three plain-English reasons or check pills, and a one-line footer with model tier, cost (and savings) and check time. Every failure shown is established by a verifier (Horn proof, Allen path-consistency, or STRIPS execution in every possible world), not asserted.
-- A banner at the bottom links to Engineer View.
+- **▶ Watch 10s Demo** plays three beats in the live UI, every one a real backend call: the missing-customs case is held for a human; the customs form and temperature log are switched ON and the gate turns green; then the time-conflict case is caught and resolved by moving the inspection to 07:00. A caption narrates each beat. **■ Stop demo**, or any click on a case, switch or view, stops it.
+- A calm banner at the bottom, *Curious how the safety check actually works?*, opens Engineer View.
 
 **Engineer View** keeps everything above and adds:
 
@@ -98,7 +100,7 @@ The console has two views, switched from the top bar (the choice is remembered):
   - **Retrieval & Cost:** German decompounding with a BM25 explanation, retrieval scores, RL-router meters and a **monthly-volume cost simulator** (1k–1M requests; simulated from the router's cost model, not a price quote); Zipf/Heaps/PMI corpus statistics are folded;
   - **Trace & Export:** a behavior-tree **waterfall**, Copy JSON, Download `audit_trace.json` and **Copy as `curl`**, with the raw AuditTrace JSON folded.
 
-**`? Quick Tour`** is a three-step spotlight on the scenario pills, the switches and the view switch. It never starts on its own and closes with `Esc`, **Skip** or a click outside. The **`Ctrl/⌘ + K` command palette** jumps to scenarios, switches, views, tabs and exports. Light and dark themes, keyboard navigation (`Ctrl/⌘ + Enter`, arrow keys in the tab list) and ARIA roles work throughout.
+**`? Quick Tour`** is a three-step spotlight on the scenario pills, the switches and the view switch; started from Engineer View it switches back to Simple View first. It never starts on its own and closes with `Esc`, **Skip** or a click outside. The **`Ctrl/⌘ + K` command palette** jumps to scenarios, switches (with hints such as `turn ON · compliance` or `restore original`), views, tabs, exports and the demo. Run-history chips use short labels such as *Customs form: ON*. Light and dark themes, keyboard navigation (`Ctrl/⌘ + Enter`, arrow keys in the tab list) and ARIA roles work throughout.
 
 **Deploying the same Docker image.** The container listens on `$PORT` (default `8000`):
 
@@ -195,7 +197,7 @@ python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Script
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"   # CPU-only wheel
 pip install -e ".[dev]"
 
-pytest -v --cov=src/orchestrator          # 212 tests
+pytest -v --cov=src/orchestrator          # 217 tests
 python benchmarks/run_benchmark.py        # writes benchmarks/results/
 python benchmarks/embedding_boundary_eval.py
 
@@ -303,10 +305,10 @@ src/orchestrator/
   search/         A*, belief-state contingency solver, SA / GA optimizers
   routing/        Q-learning MDP router, PPO actor-critic
   behavior_tree/  node library, orchestrator tree
-  api/            FastAPI app, demo comparison, static console (index.html, styles.css, app.js, dom.js, inspector.js)
+  api/            FastAPI app, demo comparison, static console (index.html, styles.css, app.js, dom.js, flow.js, inspector.js)
   data/           bilingual policy corpus (24 policies, 24 validation queries)
 benchmarks/       scenarios, benchmark runner, embedding boundary evaluation
-tests/            212 tests (property tests for Allen, Horn, POP, A*, PPO)
+tests/            217 tests (property tests for Allen, Horn, POP, A*, PPO)
 scripts/          README and social-media asset renderers (dev-only, need Pillow)
 docs/             ADRs, XAI audit sample, README assets
 ```

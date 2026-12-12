@@ -6,6 +6,7 @@
 import {
   $, api, clear, copyText, curlCommand, downloadJson, empty, h, ms, reducedMotion, sleep, toast, usd,
 } from "./dom.js";
+import { renderFlow } from "./flow.js";
 import { renderInspector } from "./inspector.js";
 
 const API = { health: "health", scenarios: "v1/demo/scenarios", compare: "v1/demo/compare" };
@@ -19,7 +20,9 @@ const state = {
   history: [],           // [{ label, outcome, query, result, scenario }]
   replay: { token: 0, index: -1 },
   editorOpen: false,     // "Edit raw prompt" expanded in Simple View
+  nudge: true,           // first-visit "Try flipping!" hint, dismissed on the first click
 };
+try { state.nudge = sessionStorage.getItem("nso-nudged") !== "1"; } catch (_) { /* storage disabled */ }
 
 // --------------------------------------------------------------------------- labels
 
@@ -147,10 +150,12 @@ function renderLab() {
     summary.textContent = state.active.plain_summary || state.active.subtitle;
     summary.title = "";
   }
+  const nudgeFor = nudgeTarget(items);
   for (const { m, active, available } of items) {
     const disabled = !active && !available;
     const on = switchOn(m, active);
     const label = m.switch_label || m.label;
+    const nudge = nudgeFor === m ? h("span", { class: "nudge", "aria-hidden": "true" }, "Try flipping! →") : null;
     box.append(h("button", {
       type: "button", role: "switch", class: `switch ${on ? "is-on" : ""}`,
       "aria-checked": on ? "true" : "false",
@@ -160,9 +165,29 @@ function renderLab() {
       onclick: () => applyMutation(m),
     },
     h("span", { class: "switch__label" }, label),
+    nudge,
     h("span", { class: "switch__track", "aria-hidden": "true" }, h("span", { class: "switch__thumb" })),
     h("span", { class: "switch__state", "aria-hidden": "true" }, on ? "ON" : "OFF")));
   }
+}
+
+/** The first OFF switch of scenario 1, while the first-visit hint is still due. */
+function nudgeTarget(items) {
+  if (!state.nudge || currentMode() !== "simple" || !state.active || state.active !== state.scenarios[0]) return null;
+  const hit = items.find(({ m, active, available }) => available && !switchOn(m, active));
+  return hit ? hit.m : null;
+}
+
+function dismissNudge() {
+  if (!state.nudge) return;
+  state.nudge = false;
+  try { sessionStorage.setItem("nso-nudged", "1"); } catch (_) { /* storage disabled */ }
+  for (const el of document.querySelectorAll("#lab-chips .nudge")) el.remove();
+}
+
+/** History chip for a switch flip: "Customs form: ON". */
+function switchRunLabel(m, nowActive) {
+  return `${m.switch_short || m.switch_label || m.label}: ${switchOn(m, nowActive) ? "ON" : "OFF"}`;
 }
 
 function hideDiff() { $("lab-diff").hidden = true; }
@@ -192,10 +217,10 @@ function applyMutation(m) {
   let verb;
   if (text.includes(m.replace)) {
     next = text.replace(m.replace, m.find);
-    removed = m.replace; added = m.find; verb = `Undo: ${m.label}`;
+    removed = m.replace; added = m.find; verb = switchRunLabel(m, false);
   } else if (text.includes(m.find)) {
     next = text.replace(m.find, m.replace);
-    removed = m.find; added = m.replace; verb = m.label;
+    removed = m.find; added = m.replace; verb = switchRunLabel(m, true);
   } else {
     toast("That phrase is no longer in the request", "warn");
     return;
@@ -204,7 +229,7 @@ function applyMutation(m) {
   flash(area);
   showDiff(removed, added);
   renderLab();
-  run({ label: verb, scroll: false, reason: "mutation" });
+  return run({ label: verb, scroll: false, reason: "mutation" });
 }
 
 // --------------------------------------------------------------------------- run
@@ -248,7 +273,7 @@ async function run(opts = {}) {
     renderAll(result, opts.reason === "mutation" ? prev : null);
     activateTab(opts.tab || bestTab(result));
     pushHistory(opts.label || "Custom request", result);
-    if (opts.reason === "mutation" && prev) announceFlip(prev, result);
+    if (opts.reason === "mutation" && prev && !demo.running) announceFlip(prev, result);
     if (opts.scroll && opts.reason === "manual") $("compare").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
   } catch (err) {
     showError(err.message);
@@ -284,7 +309,7 @@ function showError(message) {
 function hideError() { $("error-banner").hidden = true; }
 
 function initForm() {
-  const manual = () => run({ label: state.active ? state.active.short_title || state.active.title : "Custom request", scroll: true, reason: "manual" });
+  const manual = () => run({ label: state.active && $("query").value === state.active.query ? state.active.short_title || state.active.title : "Edited request", scroll: true, reason: "manual" });
   $("query-form").addEventListener("submit", (e) => { e.preventDefault(); manual(); });
   $("query").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); manual(); }
@@ -362,7 +387,7 @@ function renderCase(result) {
   for (const c of result.case_highlights || []) {
     const mood = c.ok === true ? "ok" : c.ok === false ? "bad" : "neutral";
     const icon = c.kind === "status" ? (c.ok === true ? "✓" : c.ok === false ? "✗" : "?") : CHIP_ICON[c.kind] || "•";
-    list.append(h("li", { class: `fact-chip fact-chip--${c.kind} fact-chip--${mood}` },
+    list.append(h("li", { class: `fact-chip fact-chip--${c.kind} fact-chip--${mood}`, title: c.technical ? `Read from the request as: ${c.technical}` : null },
       h("span", { class: "fact-chip__icon", "aria-hidden": "true" }, icon), h("span", {}, c.text)));
   }
   if (!list.childElementCount) list.append(h("li", { class: "fact-chip fact-chip--neutral" }, "No structured facts extracted"));
@@ -565,6 +590,7 @@ function mutationFor(group) {
 
 function renderAll(result, prev) {
   renderCase(result);
+  renderFlow($("flow-visual"), result);
   renderCompare(result, prev);
   renderPipeline(result);
   renderInspector(result, { mutationFor, applyMutation });
@@ -652,6 +678,9 @@ function showTourStep(i) {
 
 function startTour() {
   if (!$("palette").hidden) closePalette();
+  stopDemo();
+  if (currentMode() !== "simple") setMode("simple");
+  window.scrollTo({ top: 0, behavior: "auto" });
   tour.opener = document.activeElement;
   $("tour").hidden = false;
   document.body.classList.add("has-tour");
@@ -684,6 +713,126 @@ function initTour() {
   window.addEventListener("scroll", placeTour, { passive: true });
 }
 
+// --------------------------------------------------------------------------- "Watch 10s demo" (real backend calls)
+
+const demo = { token: 0, running: false, captionTimer: 0 };
+
+function demoCaption(text, hold = 0) {
+  const el = $("demo-caption");
+  clearTimeout(demo.captionTimer);
+  el.textContent = text;
+  el.hidden = !text;
+  if (hold) demo.captionTimer = setTimeout(() => { el.hidden = true; }, hold);
+}
+
+function demoFocus(el) {
+  for (const x of document.querySelectorAll(".is-demo-focus")) x.classList.remove("is-demo-focus");
+  if (el) el.classList.add("is-demo-focus");
+}
+
+function setDemoUI(running) {
+  const btn = $("demo-btn");
+  btn.setAttribute("aria-pressed", running ? "true" : "false");
+  btn.classList.toggle("is-running", running);
+  btn.querySelector(".demo-btn__icon").textContent = running ? "■" : "▶";
+  btn.querySelector(".demo-btn__label").textContent = running ? "Stop demo" : "Watch 10s Demo";
+}
+
+async function demoPause(t, token) {
+  const end = Date.now() + t;
+  while (Date.now() < end) {
+    if (token !== demo.token) return false;
+    await sleep(80);
+  }
+  return token === demo.token;
+}
+
+async function demoIdle(token) {
+  await sleep(30);
+  while (state.busy || state.pending) {
+    if (token !== demo.token) return false;
+    await sleep(60);
+  }
+  return token === demo.token;
+}
+
+function stopDemo(message = "") {
+  if (!demo.running) return;
+  demo.token += 1;
+  demo.running = false;
+  setDemoUI(false);
+  demoFocus(null);
+  demoCaption(message, message ? 2500 : 0);
+}
+
+async function runDemo() {
+  dismissNudge();
+  demo.token += 1;
+  const token = demo.token;
+  demo.running = true;
+  setDemoUI(true);
+  const byId = (id, i) => state.scenarios.find((x) => x.id === id) || state.scenarios[i];
+  const switchEl = (m) => document.querySelector(`#lab-chips [data-mutation="${m.id}"]`);
+  try {
+    if (currentMode() !== "simple") setMode("simple");
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+
+    const s1 = byId("de-cold-chain-hitl", 0);
+    demoCaption("1/3 · Customs papers missing: Standard AI ships anyway, the safety check holds it for a human.");
+    selectScenario(s1, { scroll: false });
+    if (!(await demoIdle(token))) return;
+    demoFocus($("flow-card"));
+    if (!(await demoPause(3000, token))) return;
+
+    const m1 = s1.mutations.find((m) => m.id === "attach-evidence") || s1.mutations[0];
+    demoCaption("2/3 · Add the customs form & temperature log: the gate turns green and it runs safely.");
+    demoFocus(switchEl(m1));
+    applyMutation(m1);
+    if (!(await demoIdle(token))) return;
+    demoFocus($("flow-card"));
+    if (!(await demoPause(3500, token))) return;
+
+    const s2 = byId("de-temporal-sla-conflict", 1);
+    demoCaption("3/3 · Impossible schedule: the safety check proves the times cannot all fit…");
+    selectScenario(s2, { scroll: false });
+    if (!(await demoIdle(token))) return;
+    demoFocus($("flow-card"));
+    if (!(await demoPause(1700, token))) return;
+    const m2 = s2.mutations[0];
+    demoCaption("…move the inspection to 07:00 and the conflict is gone.");
+    demoFocus(switchEl(m2));
+    applyMutation(m2);
+    if (!(await demoIdle(token))) return;
+    demoFocus($("flow-card"));
+    if (!(await demoPause(1800, token))) return;
+  } finally {
+    if (token === demo.token) {
+      demo.running = false;
+      setDemoUI(false);
+      demoFocus(null);
+      demoCaption("Now try flipping any switch yourself, or open Engineer View.", 7000);
+    }
+  }
+}
+
+function toggleDemo() {
+  if (demo.running) stopDemo("Demo stopped.");
+  else runDemo();
+}
+
+function initDemo() {
+  $("demo-btn").addEventListener("click", toggleDemo);
+  // any real click on the controls the demo drives hands control back to the visitor
+  document.addEventListener("click", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    if (el.closest("#scenario-grid, #lab-chips, #mode-switch, #edit-toggle, #bridge-btn")) {
+      dismissNudge();
+      stopDemo();
+    }
+  }, true);
+}
+
 // --------------------------------------------------------------------------- command palette
 
 function commands() {
@@ -694,7 +843,8 @@ function commands() {
   for (const { m, active, available } of applicableMutations()) {
     if (!active && !available) continue;
     const on = switchOn(m, active);
-    list.push({ group: "Switches", label: `Turn ${on ? "off" : "on"}: ${m.switch_label || m.label}`, hint: m.label, run: () => applyMutation(m) });
+    const hint = active ? `restore original · ${m.group}` : `turn ${on ? "OFF" : "ON"} · ${m.group}`;
+    list.push({ group: "Switches", label: `Turn ${on ? "off" : "on"}: ${m.switch_label || m.label}`, hint, run: () => applyMutation(m) });
   }
   list.push(
     { group: "View", label: "Simple View", hint: "overview", run: () => { setMode("simple"); window.scrollTo({ top: 0 }); } },
@@ -711,6 +861,7 @@ function commands() {
     { group: "Actions", label: "Download audit_trace.json", hint: "export", run: () => { if (state.last) downloadJson(state.last.audit, "audit_trace.json"); } },
     { group: "Actions", label: "Edit raw prompt", hint: "DE/EN editor", run: () => { state.editorOpen = true; syncEditor(); $("query").focus(); } },
     { group: "Help", label: "Quick tour", hint: "3 steps", run: startTour },
+    { group: "Help", label: demo.running ? "Stop demo" : "Watch 10s demo", hint: "3 beats", run: toggleDemo },
     { group: "Appearance", label: "Toggle light / dark theme", hint: "theme", run: toggleTheme },
   );
   return list;
@@ -803,6 +954,7 @@ async function init() {
   initForm();
   initModes();
   initTour();
+  initDemo();
   initPalette();
   loadHealth();
   await loadScenarios();

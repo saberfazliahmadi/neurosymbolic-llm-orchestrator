@@ -481,12 +481,13 @@ def capture_walkthrough() -> list[tuple[Any, int]]:
     with api_server() as base, headless_browser() as cdp:
         ui = Console(cdp, base)
 
-        # 1. Simple View: scenario 1 auto-loaded; hero, scenario pills, the case card
-        #    with its toggle switches and the side-by-side verdicts on one calm screen
+        # 1. Simple View: scenario 1 auto-loaded; scenario pills, the case card with its
+        #    toggle switches, the live two-track flow (amber gate) and both verdicts
         ui.scroll(0)
         frames.append((ui.shot(), 3000))
 
-        # 2. flip the "Customs form & temp log" switch ON: the verdict flips live
+        # 2. flip the "Customs form & temp log" switch ON: the gate turns green and the
+        #    verdict flips live
         ui.mutate("attach-evidence")
         cdp.js("document.getElementById('toasts').replaceChildren()")
         ui.scroll(0)

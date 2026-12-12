@@ -466,7 +466,7 @@ def test_frontend_modules_never_inject_raw_html() -> None:
     from orchestrator.api.app import STATIC_DIR
 
     modules = sorted(STATIC_DIR.glob("*.js"))
-    assert len(modules) >= 2
+    assert {p.name for p in modules} >= {"app.js", "dom.js", "flow.js", "inspector.js"}
     for path in modules:
         js = path.read_text(encoding="utf-8")
         for banned in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
@@ -559,7 +559,7 @@ def test_console_has_simple_and_engineer_views() -> None:
     for anchor in ('id="pipeline"', 'id="inspector"', 'id="history-strip"'):
         assert html.index(anchor) > eng, anchor
     assert 'class="bridge simple-only"' in html
-    assert "Explore Engineer View" in html
+    assert "Open Engineer View" in html
     # the raw prompt sits behind a disclosure, the case card leads
     assert 'id="editor" class="case__editor" hidden' in html
     assert html.index('id="case"') < html.index('id="compare"')
@@ -600,7 +600,7 @@ def test_every_mutation_has_a_switch_label_and_position(client: TestClient) -> N
     switches = {m["id"]: m for m in scenarios["de-cold-chain-hitl"]["mutations"]}
     assert switches["attach-evidence"]["switch_label"] == "Customs form & temp log"
     assert switches["attach-evidence"]["default_on"] is False
-    assert switches["non-gdp-carrier"]["switch_label"] == "GDP-certified carrier"
+    assert switches["non-gdp-carrier"]["switch_label"] == "Pharma-approved carrier"
     assert switches["non-gdp-carrier"]["default_on"] is True
 
 
@@ -611,9 +611,9 @@ def test_compare_returns_case_highlights_from_live_extraction(client: TestClient
     chips = {(c["kind"], c["text"]) for c in body["case_highlights"]}
     assert ("route", "Hamburg → Zürich") in chips
     assert ("carrier", "ExampleCarrier-North") in chips
-    assert ("goods", "Cold-chain pharma (2–8 °C)") in chips
+    assert ("goods", "Vaccines (keep at 2–8 °C)") in chips
     status = {c["text"]: c["ok"] for c in body["case_highlights"] if c["kind"] == "status"}
-    assert status == {"GDP-certified": True}
+    assert status == {"Pharma-approved carrier (GDP)": True}
 
     # highlights are recomputed from the edited request, not stored per scenario
     m = next(m for m in sc["mutations"] if m["id"] == "attach-evidence")
@@ -628,7 +628,7 @@ def test_compare_returns_case_highlights_from_live_extraction(client: TestClient
         "/v1/demo/compare", json={"query": sc["query"].replace(m["find"], m["replace"])}
     ).json()
     status = {c["text"]: c["ok"] for c in edited["case_highlights"] if c["kind"] == "status"}
-    assert status == {"GDP certification not shown": False}
+    assert status == {"Not pharma-approved (no GDP)": False}
 
 
 @pytest.mark.parametrize(
@@ -646,3 +646,73 @@ def test_case_highlights_cover_every_scenario_shape(
     assert {c["kind"] for c in body["case_highlights"]} == kinds
     for c in body["case_highlights"]:
         assert "_" not in c["text"], c["text"]
+
+
+# --------------------------------------------------------------------------- simple-view story
+
+
+def test_simple_view_has_numbered_steps_demo_and_live_flow() -> None:
+    html = _console_html()
+    for step in ("<b>1</b> Pick a case", "<b>2</b> Flip a switch", "<b>3</b> See what happens"):
+        assert step in html, step
+    assert 'id="flow-card"' in html
+    assert 'id="flow-visual"' in html
+    assert html.index('id="flow-card"') < html.index('id="compare"')
+    assert 'id="demo-btn"' in html
+    assert "Watch 10s Demo" in html
+    assert 'id="demo-caption"' in html
+    assert 'href="static/flow.js"' in html
+
+
+def test_simple_view_copy_is_jargon_free() -> None:
+    html = _console_html()
+    hero = html[html.index('class="hero"') : html.index('id="workspace"') + 4000]
+    hero = hero[: hero.index("</section>")]
+    assert "Standard AI guesses from text." in hero
+    for jargon in ("deterministic", "Horn", "Allen", "POP", "RL ", "JSON"):
+        assert jargon not in hero, jargon
+    bridge = html[html.index('id="bridge"') : html.index("</aside>")]
+    assert "Curious how the safety check actually works?" in bridge
+    assert "Open Engineer View" in bridge
+    for jargon in ("Horn", "Allen", "POP", "RL ", "JSON"):
+        assert jargon not in bridge, jargon
+
+
+def test_flow_module_maps_outcomes_to_plain_labels() -> None:
+    from orchestrator.api.app import STATIC_DIR
+
+    js = (STATIC_DIR / "flow.js").read_text(encoding="utf-8")
+    for label in (
+        "✕ Ships anyway",
+        "✕ Wrong order",
+        "✕ Misses conflict",
+        "✋ Held for human",
+        "✓ Runs safely",
+    ):
+        assert label in js, label
+    assert 'role: "img"' in js
+    assert "aria-label" in js
+
+
+def test_switches_have_short_history_labels(client: TestClient) -> None:
+    shorts = {
+        m["id"]: m["switch_short"]
+        for s in client.get("/v1/demo/scenarios").json()
+        for m in s["mutations"]
+    }
+    assert shorts["attach-evidence"] == "Customs form"
+    assert shorts["non-gdp-carrier"] == "Pharma carrier"
+    for short in shorts.values():
+        assert short
+        assert len(short) <= 18, short
+
+
+def test_case_highlights_carry_the_technical_fact_as_tooltip(client: TestClient) -> None:
+    body = _compare(client, "de-cold-chain-hitl")
+    by_kind = {c["kind"]: c for c in body["case_highlights"]}
+    assert by_kind["goods"]["technical"] == "carries(sh_1042, pharma_cold)"
+    assert by_kind["carrier"]["technical"] == "booked_with(sh_1042, examplecarrier_north)"
+    assert by_kind["status"]["technical"] == "certified(examplecarrier_north, gdp)"
+    assert "origin_city(sh_1042, hamburg)" in by_kind["route"]["technical"]
+    for c in _compare(client, "de-temporal-sla-conflict")["case_highlights"]:
+        assert c["technical"].startswith("interval ")
