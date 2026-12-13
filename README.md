@@ -11,9 +11,9 @@
 [Demo](#interactive-xai-console) · [Why It Matters](#in-30-seconds-why-pure-llms-fail-in-dach-logistics) · [Architecture](#architecture) · [Benchmarks](#benchmark-results-measured) · [Modules](#challenge--module-mapping) · [Quickstart](#quickstart) · [API](#api-endpoints) · [Glossary](#plain-english-glossary) · [Limitations](#limitations)
 
 <p align="center">
-  <img src="docs/assets/neurosymbolic_flow.gif" width="680" alt="Animated infographic: Why production LLMs need a symbolic layer. Top: the pure LLM baseline sends a DE/EN request straight from a frontier LLM to direct tool calls, with failure chips for a missed rule, an SLA conflict, wrong tool order and no proof. Bottom: the neuro-symbolic orchestrator runs hybrid IR, the RL router and the LLM parser, then a symbolic verifier; verified cases go to HTN/POP/A* planning and a behavior tree, violations go to human escalation.">
+  <img src="docs/assets/neurosymbolic_flow.gif" width="680" alt="Animated infographic: Why AI agents fail in production and how to fix it. Top: a standard AI agent passes a real-world request to an expensive LLM that guesses and calls tools blindly, with failure pills for missed rules, broken deadlines, wrong tool order and zero proof. Bottom: the open-source orchestrator finds the right policies, picks the cheapest model, extracts clean facts and checks rules and deadlines; when all checks pass it plans safe parallel steps and executes safely, and when a rule or deadline is violated it stops and escalates to a human with zero tools run and the exact proof attached.">
 </p>
-<p align="center"><sub>The idea in five seconds: the LLM only parses the request; a symbolic verifier checks rules and SLA timelines before any tool runs, and violations go to a human. The bottom-bar figures come from the offline benchmark: see <a href="#benchmark-results-measured">Benchmark Results (Measured)</a> for the full numbers and their caveats.</sub></p>
+<p align="center"><sub>The idea in five seconds: the LLM only parses the request; a symbolic verifier checks rules and SLA timelines before any tool runs, and violations go to a human. The ~73% lower sim. cost figure comes from the offline benchmark: see <a href="#benchmark-results-measured">Benchmark Results (Measured)</a> for the full numbers and their caveats.</sub></p>
 
 ---
 
